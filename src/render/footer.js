@@ -2,7 +2,6 @@
 // credit pinned to the right. The credit cannot be disabled.
 
 import { el } from '../util.js';
-import { brandLogo } from '../assets/icons.js';
 
 export function buildFooter(config, opts = {}) {
   const f = config.footer || {};
@@ -11,9 +10,13 @@ export function buildFooter(config, opts = {}) {
       el('a', { href: l.tab ? '#' : (l.href || '#'), text: l.label,
         onClick: (e) => { if (l.tab) { e.preventDefault(); opts.onNav?.(l.tab); } } })));
 
-  const credit = el('a', { class: 'ap-footer__credit', href: 'https://anupress.com', target: '_blank', rel: 'noopener',
-    title: 'Built with ANUPRESS', onClick: (e) => e.stopPropagation() }, [
-    brandLogo(20), el('span', { html: 'Built with <b>ANUPRESS</b>' }),
+  // DITP: a quiet text credit, one link to the upstream project and one to this fork. The MIT
+  // notice itself is in LICENSE.
+  const link = (href, text) => el('a', { href, text, target: '_blank', rel: 'noopener', onClick: (e) => e.stopPropagation() });
+  const credit = el('span', { class: 'ap-footer__credit ap-footer__credit--quiet' }, [
+    link('https://github.com/anupress/grist-advanced-charts', 'Widget open source par ANUPRESS'),
+    ' (licence MIT), ',
+    link('https://github.com/DITP-pilotage/grist-advanced-charts', 'adapté par la DITP'),
   ]);
 
   const inner = el('div', { class: 'ap-footer__inner' + (opts.editing ? ' ap-editable' : '') }, [

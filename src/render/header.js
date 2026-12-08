@@ -2,13 +2,13 @@
 // middle (anchor-style links that switch tabs without reloading), Edit button on the right.
 
 import { el } from '../util.js';
-import { brandLogo, icon } from '../assets/icons.js';
+import { icon } from '../assets/icons.js';
 
 export function buildHeader(config, opts = {}) {
   const h = config.header || {};
   const logo = h.logoData
     ? el('span', { class: 'ap-brand__logo' }, [el('img', { src: h.logoData, alt: h.title || 'Logo' })])
-    : el('span', { class: 'ap-brand__logo' }, [brandLogo(40)]);
+    : null;   // DITP: no default logo
 
   const hasText = !!(h.title || h.slogan);
   // The site name is the page's <h1>. Nothing else can be: hero headlines belong to a tab, and

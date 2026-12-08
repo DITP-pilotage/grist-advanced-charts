@@ -507,7 +507,7 @@ function openHeaderPanel() {
   ], footer: settingsFooter() });
 }
 function logoThumb(h) {
-  return h.logoData ? el('img', { src: h.logoData, alt: 'logo', style: { height: '40px', borderRadius: '8px' } }) : brandLogo(40);
+  return h.logoData ? el('img', { src: h.logoData, alt: 'logo', style: { height: '40px', borderRadius: '8px' } }) : el('span', { class: 'ap-muted', text: 'No logo' });
 }
 
 // ---------------- Footer ----------------
@@ -534,7 +534,7 @@ function openFooterPanel() {
   renderLinks();
   openDrawer({ title: 'Footer', body: [
     field('Footer text', textInput(f.text || '', (v) => { f.text = v; mark(); rerenderSoon(); }, { placeholder: '© 2026 Your Company' })),
-    el('div', { class: 'ap-muted', style: { fontSize: '12px', marginBottom: '10px' }, text: 'The “Built with ANUPRESS” credit always appears on the right.' }),
+    el('div', { class: 'ap-muted', style: { fontSize: '12px', marginBottom: '10px' }, text: 'A small credit to the original Advanced Charts project always appears on the right.' }),
     divider(), linksHost,
   ], footer: settingsFooter() });
 }

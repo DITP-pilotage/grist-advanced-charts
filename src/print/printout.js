@@ -21,7 +21,7 @@
 
 import { el, clone, uid, toast, interpolate, formatCellValue } from '../util.js';
 import { flattenBlocks } from '../data/grid.js';
-import { icon, brandLogo } from '../assets/icons.js';
+import { icon } from '../assets/icons.js';
 import { renderBlock, mountCharts } from '../render/blocks.js';
 import { mountMaps, settleMapsForPrint } from '../render/map.js';
 import { mountCounters } from '../render/counter.js';
@@ -489,7 +489,7 @@ export function openLayout(opts) {
       // controls on paper.
       const h = config.header || {};
       sheet.append(el('div', { class: 'ap-sheet__header' }, [
-        el('span', { class: 'ap-sheet__logo' }, [h.logoData ? el('img', { src: h.logoData, alt: '' }) : brandLogo(34)]),
+        h.logoData ? el('span', { class: 'ap-sheet__logo' }, [el('img', { src: h.logoData, alt: '' })]) : null,
         el('div', {}, [
           el('div', { class: 'ap-sheet__name', text: h.title || '' }),
           h.slogan ? el('div', { class: 'ap-sheet__slogan', text: h.slogan }) : null,

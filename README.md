@@ -15,6 +15,16 @@ widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitH
 - Palette **DSFR** (bleu France + couleurs illustratives, variante sombre) et police Marianne par défaut
   pour la démo et tous les modèles. Les autres palettes restent disponibles.
 
+### Marque
+- Plus de logo ANUPRESS par défaut. Sans logo chargé (en-tête → *Upload logo*), l'en-tête, les rapports,
+  l'impression et les factures n'affichent que le titre. L'interface d'édition utilise une icône neutre.
+- Le crédit « Built with ANUPRESS » est remplacé par une mention discrète en pied de page :
+  « [Widget open source par ANUPRESS](https://github.com/anupress/grist-advanced-charts) (licence MIT),
+  [adapté par la DITP](https://github.com/DITP-pilotage/grist-advanced-charts) ». La notice MIT reste dans `LICENSE`.
+- Fenêtres (consentement, choix du dashboard) au style DSFR : fond blanc, titre foncé. Les textes ne
+  mentionnent plus ANUPRESS, sauf le nom de la table `ANUPRESS_Config`, gardé pour ne pas perdre les
+  dashboards existants.
+
 ### Sécurité : widgets imbriqués en lecture seule
 Un bloc *Widget* ou un bloc *HTML/CSS/JS* avec accès Grist exécute du code que **n'importe quel éditeur
 du document** peut écrire, avec les droits de **la personne qui consulte la page**. Dans l'upstream,

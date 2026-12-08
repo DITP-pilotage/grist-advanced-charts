@@ -2,7 +2,6 @@
 // UI icons are 24x24 stroke icons inheriting currentColor; chart icons are little glyphs.
 
 import { fromHTML } from '../util.js';
-import { ANUPRESS_LOGO } from './brand-logo.js';
 import { ICON_LIBRARY, ICON_ALIASES, ICON_GROUPS } from './icon-library.js';
 
 const S = (body, opts = '') =>
@@ -156,8 +155,13 @@ export const BRAND_MARK = `
 </svg>`;
 
 // The real ANUPRESS logo (embedded, resized). Used as the default brand everywhere.
+// DITP: the widget's own chrome (edit bar, dialogs, footer) shows a neutral mark instead of the
+// ANUPRESS logo. Dashboard content (header, report, print, invoice) shows no logo unless one is uploaded.
 export const brandLogoHTML = (h = 40) =>
-  `<img src="${ANUPRESS_LOGO}" alt="ANUPRESS" style="height:${h}px;width:auto;display:block" />`;
+  `<svg width="${h}" height="${h}" viewBox="0 0 40 40" role="img" aria-label="Advanced Charts" style="display:block">`
+  + '<rect width="40" height="40" fill="#000091"/>'
+  + '<rect x="9" y="22" width="5" height="9" fill="#fff"/><rect x="17.5" y="15" width="5" height="16" fill="#fff"/>'
+  + '<rect x="26" y="9" width="5" height="22" fill="#fff"/></svg>';
 export function brandLogo(h = 40) { return fromHTML(brandLogoHTML(h)); }
 
 // Empty-state illustration (friendly, non-robotic).
