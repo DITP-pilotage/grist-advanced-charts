@@ -2,7 +2,7 @@
 // Charts are mounted in a second pass (mountCharts) once the node is in the document and
 // has a measurable size.
 
-import { el, fromHTML, fmtNumber, fmtProgress, fmtFigure, interpolate, clamp, pctText, tr, isFrench } from '../util.js';
+import { el, fromHTML, fmtNumber, fmtProgress, fmtFigure, interpolate, clamp, pctText } from '../util.js';
 import { sanitizeToFragment } from '../security/sanitize.js';
 import { renderInvoice } from './invoice.js';
 import { icon, chartIcon, EMPTY_ART } from '../assets/icons.js';
@@ -34,10 +34,7 @@ function blockData(block, ctx) {
   const table = block.config?.table || ctx.config?.dataTable;
   return { table, columns: ctx.provider.columns(table), rows: ctx.provider.records(table) };
 }
-const AGG_FR = { sum: 'Somme', avg: 'Moyenne', count: 'Nombre de lignes', countv: 'Nombre de valeurs', countd: 'Nombre distinct', min: 'Minimum', max: 'Maximum', median: 'Médiane', stdev: 'Écart type' };
-const CHART_FR = { column: 'Colonnes', bar: 'Barres', line: 'Courbe', area: 'Aires', pie: 'Secteurs', doughnut: 'Anneau', treemap: 'Treemap', funnel: 'Entonnoir', radar: 'Radar', scatter: 'Nuage', gauge: 'Jauge' };
-const aggLabel = (id) => (isFrench() ? AGG_FR[id] || AGG_FR.sum : AGGREGATIONS.find((a) => a.id === id)?.label || 'Sum');
-const chartTypeLabel = (id) => { const t = getChartType(id); return (isFrench() && CHART_FR[t.id]) || t.label; };
+const aggLabel = (id) => AGGREGATIONS.find((a) => a.id === id)?.label || 'Sum';
 const colLabel = (cols, id) => cols.find((c) => c.id === id)?.label || id;
 
 // A breakdown shown as a chart = a count-by-category chart over its column.
@@ -271,14 +268,14 @@ function renderChartCard(block, ctx) {
   // "Count rows" already names what it counts, so it takes no "of" clause. Pasting one on anyway
   // produced "Count rows of — by Status" on every counting chart, where the dash is a placeholder
   // standing in for a measure that correctly does not exist.
-  const measurePart = meaNames ? tr(` of ${meaNames}`, ` de ${meaNames}`) : '';
+  const measurePart = meaNames ? ` of ${meaNames}` : '';
   // A staged funnel is a sequence, so it says so. "Sum of Impressions, Clicks, Leads, Customers"
   // is technically what happened and tells the reader nothing about the order that gives the chart
   // its meaning; an arrow between the stages does.
   const auto = isMeasureFunnel(c)
     ? (c.measures || []).map((m) => colLabel(columns, m)).join(' → ')
     : c.chartType === 'scatter'
-      ? `${meaNames}` : `${aggLabel(c.agg)}${measurePart}${dimNames ? tr(' by ', ' par ') + dimNames : ''}`;
+      ? `${meaNames}` : `${aggLabel(c.agg)}${measurePart}${dimNames ? ' by ' + dimNames : ''}`;
   const dim0 = (c.dims || [])[0];
   const groups = dim0 ? new Set(rows.map((r) => (r[dim0] == null ? '' : String(r[dim0])))).size : 0;
   const m0 = (c.measures || [])[0];
@@ -289,12 +286,12 @@ function renderChartCard(block, ctx) {
     el('div', {}, [ el('div', { class: 'ap-chartcard__title', text: c.title || 'Chart' }),
       el('div', { class: 'ap-chartcard__sub', text: sub }) ]),
     el('span', { class: 'ap-chip' }, [ chartIcon(c.chartType || 'column'),
-      el('span', { text: chartTypeLabel(c.chartType) }) ]),
+      el('span', { text: getChartType(c.chartType).label }) ]),
   ]);
   const chartEl = el('div', { class: 'ap-chart' });
 
   const card = el('div', { class: 'ap-card ap-chartcard', dataset: { blockId: block.id } }, [head]);
-  if (!rows.length) card.append(el('div', { class: 'ap-empty' }, [ fromHTML(EMPTY_ART), el('div', { text: tr('No data to display yet.', 'Pas encore de données à afficher.') }) ]));
+  if (!rows.length) card.append(el('div', { class: 'ap-empty' }, [ fromHTML(EMPTY_ART), el('div', { text: 'No data to display yet.' }) ]));
   else { card.append(chartEl); chartEl._apChart = { block, ctx: { rows, columns, table } }; }
   return card;
 }
