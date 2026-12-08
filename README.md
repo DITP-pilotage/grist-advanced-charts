@@ -1,3 +1,62 @@
+# Fork DITP — Advanced Charts (DSFR)
+
+Fork de [anupress/grist-advanced-charts](https://github.com/anupress/grist-advanced-charts) maintenu par la DITP.
+Publié sur **https://ditp-pilotage.github.io/grist-advanced-charts/** (URL à coller dans Grist comme
+widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitHub Pages se fait à chaque push sur
+`main` via `.github/workflows/deploy.yml` (tests → build → Pages).
+
+## Différences avec l'upstream
+
+### Thème DSFR
+- `src/styles/dsfr.css`, chargé en dernier, aligne le widget sur le
+  [Système de design de l'État](https://github.com/GouvernementFR/dsfr) (v1.15) : couleurs, coins carrés, focus,
+  boutons, champs, tags, navigation, modes clair et sombre. Les CSS upstream ne sont pas modifiés.
+- Police **Marianne** fournie en local (`vendor/fonts/`), aucun CDN.
+- Palette **DSFR** (bleu France + couleurs illustratives, variante sombre) et police Marianne par défaut
+  pour la démo et tous les modèles. Les autres palettes restent disponibles.
+
+### Sécurité : widgets imbriqués en lecture seule
+Un bloc *Widget* ou un bloc *HTML/CSS/JS* avec accès Grist exécute du code que **n'importe quel éditeur
+du document** peut écrire, avec les droits de **la personne qui consulte la page**. Dans l'upstream,
+ces appels étaient relayés vers Grist sans filtre : un éditeur pouvait faire lire ou modifier, par le
+propriétaire, des tables que les règles d'accès lui interdisent.
+
+Dans ce fork (`src/grist/widget-host.js`, `NESTED_ALLOWED`), un widget imbriqué peut seulement :
+- lire **sa** table (`fetchSelectedTable`, `fetchSelectedRecord`, `onRecords`) ;
+- déplacer le curseur et la sélection (`setCursorPos`, `setSelectedRows`, `allowSelectBy`) ;
+- enregistrer ses propres options (gérées localement, comme avant).
+
+Tout le reste (`applyUserActions`, `fetchTable`, `listTables`, `getAccessToken`…) est refusé avec
+l'erreur `AP_BLOCKED`, et le niveau d'accès annoncé au widget imbriqué est `read table`.
+**Conséquence** : les widgets imbriqués qui modifient des données (kanban, formulaire, calendrier
+éditable…) ne fonctionnent plus en écriture. Les blocs natifs (dont le Calendrier, qui écrit lui-même)
+ne sont pas concernés.
+
+### Cartes : tuiles IGN au lieu d'OpenStreetMap
+Les fonds de carte viennent de la **Géoplateforme de l'IGN** (`data.geopf.fr`, Licence Ouverte Etalab 2.0,
+sans clé) : *Plan IGN* par défaut et *Photos aériennes IGN*. L'IP des lecteurs et les zones consultées
+ne partent donc plus vers OpenStreetMap / OpenTopoMap, uniquement vers un service public français.
+Couverture : France et DOM (le reste du monde seulement à faible zoom). Un éditeur peut encore ajouter
+un fond personnalisé (URL de tuiles) ; ce serveur-là verra alors les IP des lecteurs.
+
+### Captures
+
+| Thème DSFR clair | Thème DSFR sombre |
+|---|---|
+| ![](docs/screenshots/light.jpg) | ![](docs/screenshots/dark.jpg) |
+| **Plan IGN** | **Plan IGN zoomé** |
+| ![](docs/screenshots/ign-plan.jpg) | ![](docs/screenshots/ign-zoom.jpg) |
+| **Photos aériennes IGN** | **Carte en mode sombre** |
+| ![](docs/screenshots/ign-ortho-zoom.jpg) | ![](docs/screenshots/ign-dark.jpg) |
+
+### Suivre l'upstream
+```bash
+git fetch upstream && git merge upstream/main   # relire le diff : le widget a un accès complet au document
+npm test
+```
+
+---
+
 # Advanced Charts — a custom widget for Grist (by ANUPRESS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
@@ -77,11 +136,10 @@ list of its own.
 
 ANUPRESS has no server. The widget is a static page; every chart, table, invoice and QR code is
 computed in the viewer's browser, and nothing is ever transmitted to us or anyone else. The one
-exception: a **Map** block loads its background tiles from a public tile provider (OpenStreetMap /
-Esri / OpenTopo), so that provider sees the viewer's IP and the viewed area — never any table data.
+exception: a **Map** block loads its background tiles from the IGN Géoplateforme (see the DITP fork
+section below), so that service sees the viewer's IP and the viewed area — never any table data.
 The HTML/CSS/JS block runs in a sandboxed frame that cannot reach your document unless you
-switch on its Grist access, and a nested Widget block gets this widget's access, so only add one
-you trust. Each time you click **Edit**, a consent screen states all of this before anything
+switch on its Grist access, and nested widgets are read-only on their own table (see below). Each time you click **Edit**, a consent screen states all of this before anything
 happens.
 
 ## Documentation

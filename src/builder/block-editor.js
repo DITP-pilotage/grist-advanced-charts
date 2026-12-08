@@ -576,9 +576,9 @@ function openMapEditor(block, ctx) {
     // servers against their terms, the block takes a tile URL from whoever holds the licence.
     subhead('Extra map layer (optional)'),
     el('p', { class: 'ap-muted', style: { margin: '0 0 10px', fontSize: '12px' } }, [
-      'Street and Terrain are included. To add satellite or any other basemap, paste a tile URL '
-      + 'from a provider you have an account with (ArcGIS, MapTiler, Mapbox, Stadia, or your own '
-      + 'server) along with the credit line they require.',
+      'Plan IGN and IGN aerial photos are included (IGN Géoplateforme, a public French service). '
+      + 'To add another basemap, paste a tile URL along with the credit line it requires. Note: '
+      + 'that server will see the IP address of everyone who views this map.',
     ]),
     field('Tile URL', textInput(wb.config.tileUrl || '', (v) => { wb.config.tileUrl = v.trim(); refreshPreview(); },
       { placeholder: 'https://…/{z}/{x}/{y}.png' })),

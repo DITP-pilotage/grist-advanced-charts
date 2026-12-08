@@ -64,6 +64,7 @@
   --ap-input-bg:  #242424;
   --ap-input-line:#cecece;
   --ap-tag-bg:    #272747;
+  --ap-grad:      #000091;         /* filled blocks (hero, icons) keep bleu France so white text stays readable */
   --ap-shadow:    0 2px 6px 0 rgba(0,0,0,.48);
   --ap-shadow-lg: 0 6px 18px 0 rgba(0,0,0,.48);
 }
@@ -71,6 +72,7 @@
 /* ---- Typography ---- */
 body { line-height: 1.5; -webkit-font-smoothing: auto; }
 h1, h2, h3, h4, .ap-brand__name { letter-spacing: 0; font-weight: 700; color: var(--ap-title); }
+.ap-hero h1, .ap-hero h2, .ap-hero h3, .ap-hero h4 { color: inherit; }   /* hero text sits on a filled background */
 .ap-root p a, .ap-root li a, .ap-root td a { text-decoration: underline; text-underline-offset: 2px; }
 .ap-root p a:hover, .ap-root li a:hover { text-decoration-thickness: 2px; }
 

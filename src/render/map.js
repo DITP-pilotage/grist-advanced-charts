@@ -143,30 +143,23 @@ function mountOne(container) {
 
   let entry = registry.get(container);
   if (!entry) {
-    // Attribution wording is not decorative — it is the condition each licence is granted on.
-    // OpenStreetMap's ODbL asks for "OpenStreetMap contributors" specifically, since the credit
-    // belongs to the people who surveyed the data rather than to the project; OpenTopoMap needs
-    // its CC-BY-SA rendering licence named alongside the OSM data credit. Both were short.
-    const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-    const street = Lf.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: OSM_ATTR, maxZoom: 19 });
-    const topo = Lf.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-      { attribution: `${OSM_ATTR}, rendering &copy; <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a> (CC-BY-SA)`, maxZoom: 17 });
-    const map = Lf.map(container, { layers: [street], worldCopyJump: true, attributionControl: false }).setView([20, 0], 2);
+    // DITP: basemaps from the IGN Géoplateforme (French State operator, Licence Ouverte Etalab 2.0)
+    // instead of OpenStreetMap / OpenTopoMap, so a viewer's IP and the areas they look at only
+    // reach a public French service. No API key needed. Coverage is France (DOM included); the
+    // world is only drawn at low zoom.
+    const IGN_ATTR = '&copy; <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">IGN</a> – Géoplateforme';
+    const ign = (layer, format) => Lf.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0'
+      + `&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${format}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`,
+      { attribution: IGN_ATTR, maxZoom: 19 });
+    const street = ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png');
+    const ortho = ign('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg');
+    const map = Lf.map(container, { layers: [street], worldCopyJump: true, attributionControl: false }).setView([46.6, 2.4], 5);
     Lf.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
-    // The Satellite layer used to hotlink Esri's World_Imagery tiles. Their terms require an ArcGIS
-    // account for use in an application — a publicly reachable endpoint is not a grant — so it has
-    // been removed rather than left for our users to breach on our behalf. There is no free,
-    // global, high-resolution aerial source that permits redistribution without an API key: the
-    // open ones are either non-commercial (EOX Sentinel-2 cloudless is CC BY-NC-SA), region-locked
-    // (USGS is US-only), or far too coarse (NASA GIBS tops out around zoom 9, versus 17 here).
-    // Bring-your-own aerial tiles is the honest way to offer this; see the Map block editor.
-    // A user who holds a tile licence — an ArcGIS, MapTiler, Mapbox or Stadia account, or their
-    // own server — can point the block at it, and supplies the attribution their provider requires.
-    // The licence then sits with the person who actually has it, which is the only arrangement that
-    // works for a widget shipped to everyone.
-    const layers = { Street: street, Terrain: topo };
+    // A block may still name its own tile server (see the Map block editor); that server then sees
+    // the viewers' IPs, which is the editor's explicit choice.
+    const layers = { 'Plan IGN': street, 'Photos aériennes IGN': ortho };
     if (c.tileUrl && /^https:\/\//i.test(c.tileUrl)) {
-      layers[c.tileLabel || 'Satellite'] = Lf.tileLayer(c.tileUrl, {
+      layers[c.tileLabel || 'Personnalisé'] = Lf.tileLayer(c.tileUrl, {
         attribution: c.tileAttribution || '', maxZoom: 19,
         maxNativeZoom: Number(c.tileMaxZoom) || 19,
       });
