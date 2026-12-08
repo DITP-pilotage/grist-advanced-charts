@@ -112,17 +112,19 @@ export function applyTheme(theme = {}, rootEl) {
   const mode = resolveMode(theme, pal);
   watchSystemMode(() => theme, root);
 
-  const primary = theme.primary || pal.primary;
-  const accent = theme.accent || pal.accent;
+  // A palette may carry its own dark-scheme colours (DSFR does: bleu France is unreadable on #161616).
+  const tone = mode === 'dark' && pal.dark ? { ...pal, ...pal.dark } : pal;
+  const primary = theme.primary || tone.primary;
+  const accent = theme.accent || tone.accent;
   set(style, '--ap-primary', primary);
   set(style, '--ap-accent', accent);
   // Derived from whatever primary is in force, palette or custom. The surfaces match tokens.css:
-  // #ffffff in light, #1a1d2b in dark.
-  const surface = mode === 'dark' ? '#1a1d2b' : '#ffffff';
+  // #ffffff in light, #161616 in dark (DSFR).
+  const surface = mode === 'dark' ? '#161616' : '#ffffff';
   set(style, '--ap-on-primary', onColor(primary));
   set(style, '--ap-on-accent', onColor(accent));
   set(style, '--ap-link', readableInk(primary, surface));
-  (pal.series || []).forEach((c, i) => set(style, `--ap-series-${i + 1}`, c));
+  (tone.series || []).forEach((c, i) => set(style, `--ap-series-${i + 1}`, c));
   if (theme.primary) set(style, '--ap-series-1', theme.primary);
   if (theme.accent) set(style, '--ap-series-2', theme.accent);
   set(style, '--ap-font-head', fonts.head);
@@ -133,7 +135,7 @@ export function applyTheme(theme = {}, rootEl) {
   // (drawer, consent modal, toasts) — they live outside .ap-root.
   document.documentElement.setAttribute('data-mode', mode);
   // expose the active series list for the chart engine
-  root._apSeries = pal.series || [];
+  root._apSeries = tone.series || [];
   // Embed blocks render into opaque-origin iframes, which cannot read these variables or inherit
   // any colour from the page — so they have to be told. Announced as an event rather than called
   // directly to keep the theme layer free of any dependency on the render layer.

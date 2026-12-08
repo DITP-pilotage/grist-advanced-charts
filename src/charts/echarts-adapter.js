@@ -290,6 +290,7 @@ export function renderChart(container, block, ctx) {
   let option;
   try { option = buildOption(block, ctx); }
   catch (e) { container.innerHTML = '<div class="ap-empty">Could not build chart</div>'; return inst; }
+  option.textStyle = { fontFamily: readVar('--ap-font-body') || 'sans-serif', ...(option.textStyle || {}) };
   inst.setOption(option, true);
   return inst;
 }

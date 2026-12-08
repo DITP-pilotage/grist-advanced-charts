@@ -1,8 +1,8 @@
 [
   {
-    "widgetId": "@anupress/widget-advanced-charts",
-    "name": "Advanced Charts",
-    "url": "https://anupress.github.io/grist-advanced-charts/index.html",
+    "widgetId": "@ditp-pilotage/widget-advanced-charts-dsfr",
+    "name": "Advanced Charts (DSFR)",
+    "url": "https://ditp-pilotage.github.io/grist-advanced-charts/index.html",
     "published": true,
     "accessLevel": "full",
     "description": "Turn a Grist table into a website-style dashboard: KPI cards, every ECharts chart type, group breakdowns, live tables, slicers and maps, edited in place. The design saves into your own Grist document, and your data is never sent anywhere: there is no server. Map blocks fetch tiles from public map providers.",

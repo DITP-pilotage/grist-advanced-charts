@@ -36,7 +36,7 @@ export const TEMPLATE = {
   tagline: 'Campaigns, content, events and customer sentiment',
   config: {
     version: 1,
-    theme: { paletteId: 'sunset', fontId: 'geometric', mode: 'auto' },
+    theme: { paletteId: 'dsfr', fontId: 'marianne', mode: 'auto' },
     dataTable: 'Campaigns',
     header: {
       logoData: null, title: 'Anupress Marketing', slogan: 'Every channel, one scoreboard',

@@ -100,7 +100,7 @@ copyIfExists('manifest.json', path.join(OUT, 'manifest.json'));
 
 // 4. Production index.html — load the obfuscated entry chunk.
 const indexHtml = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"/>
+<html lang="fr"><head><meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Advanced Charts — by ANUPRESS</title>
 <meta name="ap-version" content="${VERSION}"/>
@@ -110,6 +110,7 @@ const indexHtml = `<!DOCTYPE html>
 <link rel="stylesheet" href="assets/styles/base.css"/>
 <link rel="stylesheet" href="assets/styles/site.css"/>
 <link rel="stylesheet" href="assets/styles/builder.css"/>
+<link rel="stylesheet" href="assets/styles/dsfr.css"/>
 <link rel="stylesheet" href="vendor/leaflet.css"/>
 <link rel="stylesheet" href="vendor/MarkerCluster.css"/>
 <link rel="stylesheet" href="vendor/MarkerCluster.Default.css"/>

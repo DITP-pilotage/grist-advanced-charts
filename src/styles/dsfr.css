@@ -1,0 +1,133 @@
+/* DSFR layer — Système de design de l'État (https://github.com/GouvernementFR/dsfr).
+   Loaded LAST so it overrides the upstream look without editing upstream files: keeping this in
+   one file keeps the fork easy to rebase on anupress/grist-advanced-charts.
+   Values come from @gouvfr/dsfr 1.15 (core tokens, button, input, tag, nav, tile). */
+
+/* ---- Marianne (vendored from @gouvfr/dsfr dist/fonts) ---- */
+@font-face { font-family: Marianne; src: url("../../vendor/fonts/Marianne-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: Marianne; src: url("../../vendor/fonts/Marianne-Regular_Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: Marianne; src: url("../../vendor/fonts/Marianne-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: Marianne; src: url("../../vendor/fonts/Marianne-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+/* ---- Tokens (light) ---- */
+:root {
+  --ap-primary: #000091;           /* blue-france-sun-113 */
+  --ap-accent:  #6a6af4;           /* blue-france-main-525 */
+  --ap-warn:    #ce0500;           /* error-425 */
+  --ap-bg:        #ffffff;         /* background-default-grey */
+  --ap-bg-soft:   #f6f6f6;         /* background-alt-grey */
+  --ap-surface:   #ffffff;
+  --ap-surface-2: #f6f6f6;
+  --ap-border:    #dddddd;         /* border-default-grey */
+  --ap-text:      #3a3a3a;         /* text-default-grey */
+  --ap-text-soft: #666666;         /* text-mention-grey */
+  --ap-text-mute: #666666;         /* DSFR has no lighter text that passes AA */
+  --ap-title:     #161616;         /* text-title-grey */
+  --ap-hover:     #1212ff;         /* blue-france-sun-113 hover */
+  --ap-focus:     #0a76f6;
+  --ap-input-bg:  #eeeeee;         /* background-contrast-grey */
+  --ap-input-line:#3a3a3a;
+  --ap-tag-bg:    #e3e3fd;         /* background-action-low-blue-france */
+  --ap-chrome:    #161616;
+
+  --ap-font-head: Marianne, arial, sans-serif;
+  --ap-font-body: Marianne, arial, sans-serif;
+  --ap-fs-xs: 12px; --ap-fs-sm: 14px; --ap-fs-md: 16px;
+  --ap-fs-lg: 20px; --ap-fs-xl: 24px; --ap-fs-2xl: 32px; --ap-fs-3xl: 40px;
+
+  /* DSFR is square and flat: borders, not shadows; one "raised" shadow for overlays. */
+  --ap-radius-sm: 4px;
+  --ap-radius:    0px;
+  --ap-radius-lg: 0px;
+  --ap-shadow-sm: none;
+  --ap-shadow:    0 2px 6px 0 rgba(0,0,18,.16);
+  --ap-shadow-lg: 0 6px 18px 0 rgba(0,0,18,.16);
+  --ap-ring:      none;
+  --ap-grad:      var(--ap-primary); /* no decorative gradients in DSFR */
+  --ap-gap: 24px;                    /* DSFR 8px grid: 3v */
+  --ap-pad: 24px;
+}
+
+/* ---- Tokens (dark) — DSFR dark scheme ---- */
+.ap-root[data-mode="dark"],
+:root[data-mode="dark"] {
+  --ap-bg:        #161616;
+  --ap-bg-soft:   #1e1e1e;
+  --ap-surface:   #161616;
+  --ap-surface-2: #1e1e1e;
+  --ap-border:    #353535;
+  --ap-text:      #cecece;
+  --ap-text-soft: #929292;
+  --ap-text-mute: #929292;
+  --ap-title:     #ffffff;
+  --ap-hover:     #b1b1f9;
+  --ap-input-bg:  #242424;
+  --ap-input-line:#cecece;
+  --ap-tag-bg:    #272747;
+  --ap-shadow:    0 2px 6px 0 rgba(0,0,0,.48);
+  --ap-shadow-lg: 0 6px 18px 0 rgba(0,0,0,.48);
+}
+
+/* ---- Typography ---- */
+body { line-height: 1.5; -webkit-font-smoothing: auto; }
+h1, h2, h3, h4, .ap-brand__name { letter-spacing: 0; font-weight: 700; color: var(--ap-title); }
+.ap-root p a, .ap-root li a, .ap-root td a { text-decoration: underline; text-underline-offset: 2px; }
+.ap-root p a:hover, .ap-root li a:hover { text-decoration-thickness: 2px; }
+
+/* ---- Focus: DSFR uses a 2px #0a76f6 outline, offset 2px, everywhere ---- */
+.ap-root :focus-visible, body :focus-visible { outline: 2px solid var(--ap-focus) !important; outline-offset: 2px; box-shadow: none; }
+
+/* ---- Buttons (fr-btn) ---- */
+.ap-btn {
+  --bg: transparent; --fg: var(--ap-link);
+  border-radius: 0; border: none; box-shadow: inset 0 0 0 1px var(--ap-primary);
+  font-weight: 500; font-size: var(--ap-fs-md); line-height: 1.5; min-height: 40px; padding: 8px 16px;
+  transition: background-color .1s;
+}
+.ap-btn:hover { transform: none; background-color: var(--ap-bg-soft); box-shadow: inset 0 0 0 1px var(--ap-primary); }
+.ap-btn:active { background-color: var(--ap-input-bg); }
+.ap-btn--primary { box-shadow: none; }
+.ap-btn--primary:hover { --bg: var(--ap-hover); background-color: var(--ap-hover); box-shadow: none; }
+.ap-btn--ghost, .ap-btn--ghost:hover { box-shadow: none; }                     /* fr-btn--tertiary-no-outline */
+.ap-btn--soft { --bg: transparent; box-shadow: inset 0 0 0 1px var(--ap-border); } /* fr-btn--tertiary */
+.ap-btn--soft:hover { box-shadow: inset 0 0 0 1px var(--ap-border); }
+.ap-btn--sm { min-height: 32px; padding: 4px 12px; font-size: var(--ap-fs-sm); }
+.ap-btn--icon { border-radius: 0; padding: 8px; }
+.ap-btn--danger { --fg: var(--ap-warn); box-shadow: inset 0 0 0 1px var(--ap-warn); }
+
+/* ---- Inputs (fr-input / fr-select) ---- */
+.ap-input, .ap-select, .ap-textarea {
+  background: var(--ap-input-bg); border: none; border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 -2px 0 0 var(--ap-input-line); padding: 8px 16px; font-size: var(--ap-fs-md);
+}
+.ap-input:focus, .ap-select:focus, .ap-textarea:focus { box-shadow: inset 0 -2px 0 0 var(--ap-input-line); }
+.ap-label { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: var(--ap-fs-md); color: var(--ap-text); }
+
+/* ---- Tags (fr-tag) ---- */
+.ap-chip { background: var(--ap-tag-bg); color: var(--ap-link); border-radius: 16px; font-weight: 400; font-size: var(--ap-fs-sm); }
+.ap-chip:hover { border-color: transparent; filter: brightness(.96); }
+.ap-chip[aria-pressed="true"], .ap-chip.is-active { background: var(--ap-primary); color: var(--ap-on-primary); }
+
+/* ---- Cards & tiles (fr-card / fr-tile): square, bordered, no shadow ---- */
+.ap-card, .ap-stat { border-radius: 0; box-shadow: none; }
+
+/* ---- Header & navigation (fr-header / fr-nav) ---- */
+.ap-header { background: var(--ap-surface); box-shadow: 0 1px 0 0 var(--ap-border); border-bottom: none; }
+.ap-nav__link { border-radius: 0; font-weight: 400; font-size: var(--ap-fs-sm); color: var(--ap-text); padding: 12px 16px; }
+.ap-nav__link:hover { background: var(--ap-bg-soft); }
+.ap-nav__link.is-active { color: var(--ap-link); font-weight: 500; }
+.ap-nav__link.is-active::after { left: 0; right: 0; bottom: 0; border-radius: 0; }
+
+/* ---- Hero: flat bleu France block, no shine ---- */
+.ap-hero { border-radius: 0; box-shadow: none; }
+.ap-hero::after { content: none; }
+.ap-stat__icon, .ap-counter__icon { border-radius: 0; }
+
+/* ---- Pills that DSFR draws as badges (fr-badge: 4px radius, uppercase, bold) ---- */
+.ap-bd-total, .ap-invoice__status, .ap-slicer__count, .ap-pricing__badge {
+  border-radius: 4px; text-transform: uppercase; font-weight: 700; font-size: var(--ap-fs-xs);
+}
+.ap-progressblock__track, .ap-progressblock__fill { border-radius: 0; }
+
+/* ---- Motion: DSFR is sober — no lift-on-hover, no entrance bounce ---- */
+.ap-block { animation: none; }
