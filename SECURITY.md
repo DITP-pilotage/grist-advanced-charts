@@ -15,26 +15,34 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 | Un éditeur ajoute un bloc HTML/CSS/JS **sans** accès Grist | iframe `sandbox="allow-scripts"` sans `allow-same-origin` : aucun accès au document (upstream) |
 | Un éditeur ajoute un bloc Widget, ou un bloc HTML/CSS/JS **avec** accès Grist, pour écrire dans le document ou lire des tables qui lui sont interdites, via les droits du lecteur | **Fork** : relais en lecture seule (`NESTED_ALLOWED` dans `src/grist/widget-host.js`). Seules la table du bloc et les mouvements de curseur passent ; le reste est refusé (`AP_BLOCKED`). Tests : `tests/widget-host.test.mjs` |
 | Fuite de l'IP et des zones consultées vers OpenStreetMap / OpenTopoMap | **Fork** : tuiles de la Géoplateforme IGN |
+| Un widget imbriqué servi depuis la même origine (tous les dépôts Pages de l'org partagent `ditp-pilotage.github.io`) lit `window.parent.grist` et contourne le relais | **Fork** : `allow-same-origin` est retiré pour ces frames, qui tournent en origine opaque (`sandboxFor` dans `src/render/widget.js`) |
+| Un éditeur envoie les données d'une table vers un widget externe de son choix | **Fork** : liste blanche `WIDGET_URL_ALLOWLIST` (`src/render/widget.js`) : `https://ditp-pilotage.github.io/grist-widgets/` + les exemples du widget |
+| Un éditeur ajoute un fond de carte qui collecte les IP des lecteurs | **Fork** : liste blanche `TILE_URL_ALLOWLIST` (`src/render/map.js`) : `https://data.geopf.fr/` uniquement |
 
 ### Ce que le fork ne protège pas (risques résiduels)
 
-1. **Un widget imbriqué chargé depuis une URL reçoit les données de sa table.** L'éditeur qui
-   choisit l'URL choisit à qui ces données sont envoyées. Ne mettre que des URLs de confiance.
-2. **Un fond de carte personnalisé** (URL de tuiles saisie par un éditeur) voit l'IP des lecteurs
-   et les zones consultées.
-3. **Les éditeurs du document** contrôlent le design, donc les deux points ci-dessus. Dans un
+1. **Les widgets de la liste blanche reçoivent les données de leur table.** Ajouter un préfixe à
+   `WIDGET_URL_ALLOWLIST` revient à faire confiance à tout ce qui est servi sous ce préfixe, y compris
+   aux scripts qu'il charge depuis un CDN.
+2. **Les éditeurs du document** contrôlent le design et choisissent quelle table chaque widget imbriqué lit. Dans un
    document sensible, réserver l'édition aux personnes de confiance (règles d'accès Grist sur la
    table `ANUPRESS_Config`).
-4. **La chaîne de publication.** Le site GitHub Pages est republié à chaque push sur `main`, et ce
+3. **La chaîne de publication.** Le site GitHub Pages est republié à chaque push sur `main`, et ce
    code s'exécute avec un accès complet dans tous les documents qui l'utilisent. Compromettre le
    dépôt revient à exécuter du code chez tous les utilisateurs. Il faut donc :
    - protéger `main` (PR et revue obligatoires, tests `test.yml` requis) ;
    - activer la 2FA pour les mainteneurs ;
    - relire chaque diff récupéré depuis `upstream`.
-5. **Les bibliothèques intégrées** (`vendor/` : ECharts 5.6.0, Leaflet 1.9.4,
+4. **Les bibliothèques intégrées** (`vendor/` : ECharts 5.6.0, Leaflet 1.9.4,
    grist-plugin-api…) sont versionnées dans le dépôt, donc figées. Toute mise à jour passe par une
    PR relue.
 
 ## Signaler une faille
 
 Ouvrir une issue privée (*Security advisory*) sur ce dépôt, ou contacter l'équipe DITP pilotage.
+
+## Modifier les listes blanches
+
+Elles sont dans `WIDGET_URL_ALLOWLIST` (`src/render/widget.js`) et `TILE_URL_ALLOWLIST`
+(`src/render/map.js`), testées par `tests/allowlist.test.mjs`. Toujours ajouter un préfixe qui se
+termine par `/`, pour qu'un domaine qui lui ressemble ne passe pas.

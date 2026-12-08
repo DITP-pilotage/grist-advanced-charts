@@ -32,14 +32,19 @@ l'erreur `AP_BLOCKED`, et le niveau d'accès annoncé au widget imbriqué est `r
 éditable…) ne fonctionnent plus en écriture. Les blocs natifs (dont le Calendrier, qui écrit lui-même)
 ne sont pas concernés.
 
+**Listes blanches.** Un bloc Widget n'accepte que les URLs sous `https://ditp-pilotage.github.io/grist-widgets/`
+(et les exemples du widget). Un widget servi depuis la même origine que le dashboard tourne sans
+`allow-same-origin`, pour qu'il ne puisse pas contourner le relais. Un fond de carte personnalisé
+n'accepte que `https://data.geopf.fr/` (les autres couches IGN : cadastre, limites administratives…).
+
 Modèle de menace et risques résiduels : voir [`SECURITY.md`](SECURITY.md).
 
 ### Cartes : tuiles IGN au lieu d'OpenStreetMap
 Les fonds de carte viennent de la **Géoplateforme de l'IGN** (`data.geopf.fr`, Licence Ouverte Etalab 2.0,
 sans clé) : *Plan IGN* par défaut et *Photos aériennes IGN*. L'IP des lecteurs et les zones consultées
 ne partent donc plus vers OpenStreetMap / OpenTopoMap, uniquement vers un service public français.
-Couverture : France et DOM (le reste du monde seulement à faible zoom). Un éditeur peut encore ajouter
-un fond personnalisé (URL de tuiles) ; ce serveur-là verra alors les IP des lecteurs.
+Couverture : France et DOM (le reste du monde seulement à faible zoom). Les fonds personnalisés sont limités
+aux couches IGN (voir *Listes blanches*).
 
 ### Captures
 

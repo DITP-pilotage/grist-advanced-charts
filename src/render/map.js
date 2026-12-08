@@ -5,6 +5,10 @@
 import { el, escapeHtml, interpolate, formatCellValue } from '../util.js';
 import { currentSeriesColors, onColor, readableInk } from '../theme/apply.js';
 
+// DITP allowlist for custom basemaps: a tile server sees every viewer's IP and the areas they look
+// at, so only the IGN Géoplateforme (any of its layers) is accepted.
+export const TILE_URL_ALLOWLIST = ['https://data.geopf.fr/'];
+
 // `__apLeaflet` is captured in index.html the instant after leaflet.js and its cluster plugin have
 // run, so it is the reference we trust. `window.L` is the fallback, and it is a fallback rather
 // than the source because a single-letter global is the easiest name on a page to lose: the
@@ -158,7 +162,7 @@ function mountOne(container) {
     // A block may still name its own tile server (see the Map block editor); that server then sees
     // the viewers' IPs, which is the editor's explicit choice.
     const layers = { 'Plan IGN': street, 'Photos aériennes IGN': ortho };
-    if (c.tileUrl && /^https:\/\//i.test(c.tileUrl)) {
+    if (c.tileUrl && TILE_URL_ALLOWLIST.some((p) => c.tileUrl.startsWith(p))) {
       layers[c.tileLabel || 'Personnalisé'] = Lf.tileLayer(c.tileUrl, {
         attribution: c.tileAttribution || '', maxZoom: 19,
         maxNativeZoom: Number(c.tileMaxZoom) || 19,

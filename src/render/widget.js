@@ -13,6 +13,26 @@ export const WIDGET_MAX_HEIGHT = 4000;
 // Enough for a real widget to work (scripts, its own storage, forms, a popup it opens on purpose)
 // and no more: the frame cannot navigate this page or the one above it.
 const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads';
+// DITP: a frame on THIS page's origin (every repo of a GitHub Pages org shares one) could reach
+// window.parent.grist directly and skip the read-only relay in grist/widget-host.js. Such frames
+// lose allow-same-origin and run with an opaque origin.
+const SANDBOX_SAME_ORIGIN = SANDBOX.replace('allow-same-origin ', '');
+
+// DITP allowlist: only these URL prefixes may be nested. A nested widget receives its table's data,
+// so the URL decides who gets it. The page's own examples/ folder (the demo) is always allowed.
+export const WIDGET_URL_ALLOWLIST = [
+  'https://ditp-pilotage.github.io/grist-widgets/',
+];
+const pageBase = () => (typeof document !== 'undefined' ? document.baseURI : 'https://localhost/');
+export function isWidgetUrlAllowed(href) {
+  if (!href) return false;
+  const own = new URL('examples/', pageBase()).href;
+  return [own, ...WIDGET_URL_ALLOWLIST].some((p) => href.startsWith(p));
+}
+export function sandboxFor(href) {
+  try { return new URL(href).origin === new URL(pageBase()).origin ? SANDBOX_SAME_ORIGIN : SANDBOX; }
+  catch { return SANDBOX_SAME_ORIGIN; }
+}
 
 export const widgetHeight = (h) => Math.max(WIDGET_MIN_HEIGHT, Math.min(WIDGET_MAX_HEIGHT, Number(h) || 420));
 
@@ -36,13 +56,19 @@ export function renderWidgetBlock(block, ctx) {
       el('div', { class: 'ap-widget__hint', text: ctx?.edit?.active ? 'Add the URL of a custom widget to show it here.' : 'This widget has no URL yet.' }),
     ]);
   }
+  if (!isWidgetUrlAllowed(url)) {
+    return el('div', { class: 'ap-card ap-widget ap-widget--empty', dataset: { blockId: block.id }, style: { minHeight: Math.min(height, 200) + 'px' } }, [
+      icon('widget'),
+      el('div', { class: 'ap-widget__hint', text: `This widget URL is not on the allowlist (${url}). Allowed: ${WIDGET_URL_ALLOWLIST.join(', ')}` }),
+    ]);
+  }
   // The address waits in data-src until the block's page is shown (mountWidgets), the way charts
   // mount when their tab appears: a dashboard with a widget on every page would otherwise load them
   // all at once, and a nested widget in a page nobody opens would still be talking to the document.
   const iframe = el('iframe', {
     class: 'ap-widget__frame',
     dataset: { src: url },
-    sandbox: SANDBOX,
+    sandbox: sandboxFor(url),
     style: { height: height + 'px' },
     title: c.title || 'Nested widget',
     allow: 'clipboard-read; clipboard-write',
