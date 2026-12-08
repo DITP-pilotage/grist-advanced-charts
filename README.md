@@ -32,6 +32,8 @@ l'erreur `AP_BLOCKED`, et le niveau d'accès annoncé au widget imbriqué est `r
 éditable…) ne fonctionnent plus en écriture. Les blocs natifs (dont le Calendrier, qui écrit lui-même)
 ne sont pas concernés.
 
+Modèle de menace et risques résiduels : voir [`SECURITY.md`](SECURITY.md).
+
 ### Cartes : tuiles IGN au lieu d'OpenStreetMap
 Les fonds de carte viennent de la **Géoplateforme de l'IGN** (`data.geopf.fr`, Licence Ouverte Etalab 2.0,
 sans clé) : *Plan IGN* par défaut et *Photos aériennes IGN*. L'IP des lecteurs et les zones consultées
