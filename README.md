@@ -21,6 +21,7 @@ widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitH
 - Le crédit « Built with ANUPRESS » est remplacé par une mention discrète en pied de page :
   « [Widget open source par ANUPRESS](https://github.com/anupress/grist-advanced-charts) (licence MIT),
   [adapté par la DITP](https://github.com/DITP-pilotage/grist-advanced-charts) ». La notice MIT reste dans `LICENSE`.
+  `footer.showCredit: false` la masque (affichée par défaut).
 - Fenêtres (consentement, choix du dashboard) au style DSFR : fond blanc, titre foncé. Les textes ne
   mentionnent plus ANUPRESS, sauf le nom de la table `ANUPRESS_Config`, gardé pour ne pas perdre les
   dashboards existants.
@@ -48,6 +49,15 @@ ne sont pas concernés.
 n'accepte que `https://data.geopf.fr/` (les autres couches IGN : cadastre, limites administratives…).
 
 Modèle de menace et risques résiduels : voir [`SECURITY.md`](SECURITY.md).
+
+**Plusieurs widgets imbriqués sur une page.** Grist ne connaît qu'un widget, ce dashboard. Chaque
+frame imbriquée est donc enregistrée par `attachNestedFrame` comme « en attente », puis associée à son
+bloc au premier message qu'elle envoie (`pendingFrames` dans `src/grist/widget-host.js`). Les blocs
+sont construits hors du document puis insérés ensemble. Une frame en attente n'est retirée qu'une
+fois vue dans le document puis sortie (`prune()`), jamais parce qu'elle n'y est pas encore. Dans
+l'upstream, chaque enregistrement retirait les frames précédentes, pas encore insérées : seul le
+dernier widget imbriqué d'une page recevait ses données. Les autres restaient sans lignes (une carte
+affichait « Associez la colonne « Code » »). Test : `tests/widget-host.test.mjs`.
 
 ### Cartes : tuiles IGN au lieu d'OpenStreetMap
 Les fonds de carte viennent de la **Géoplateforme de l'IGN** (`data.geopf.fr`, Licence Ouverte Etalab 2.0,
