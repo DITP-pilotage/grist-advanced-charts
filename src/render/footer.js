@@ -1,5 +1,5 @@
-// Basic site footer: free text + in-page links on the left, and the (always-on) ANUPRESS
-// credit pinned to the right. The credit cannot be disabled.
+// Basic site footer: free text + in-page links on the left, and the ANUPRESS credit pinned to the
+// right. DITP: footer.showCredit: false hides it (the MIT notice itself stays in LICENSE).
 
 import { el } from '../util.js';
 
@@ -13,7 +13,7 @@ export function buildFooter(config, opts = {}) {
   // DITP: a quiet text credit, one link to the upstream project and one to this fork. The MIT
   // notice itself is in LICENSE.
   const link = (href, text) => el('a', { href, text, target: '_blank', rel: 'noopener', onClick: (e) => e.stopPropagation() });
-  const credit = el('span', { class: 'ap-footer__credit ap-footer__credit--quiet' }, [
+  const credit = f.showCredit === false ? null : el('span', { class: 'ap-footer__credit ap-footer__credit--quiet' }, [
     link('https://github.com/anupress/grist-advanced-charts', 'Widget open source par ANUPRESS'),
     ' (licence MIT), ',
     link('https://github.com/DITP-pilotage/grist-advanced-charts', 'adapté par la DITP'),
