@@ -25,7 +25,7 @@ import { guessInvoiceConfig, guessInvoiceItems, STYLES, STYLE_LABELS } from '../
 import { pickImage, readFileAsDataURL } from './imageutil.js';
 import { layoutStyleSection } from './style-section.js';
 import { clearNestedOptions, linkedTableId } from '../grist/widget-host.js';
-import { widgetHeight, WIDGET_MAX_HEIGHT, mountWidgets } from '../render/widget.js';
+import { widgetHeight, WIDGET_MAX_HEIGHT, WIDGET_URL_ALLOWLIST, mountWidgets } from '../render/widget.js';
 
 // Every editor closes the same way: its own fields, then the shared "Layout & style" section
 // (margin, padding, spans, background, visibility and so on), then the drawer. `refresh` re-renders
@@ -576,9 +576,9 @@ function openMapEditor(block, ctx) {
     // servers against their terms, the block takes a tile URL from whoever holds the licence.
     subhead('Extra map layer (optional)'),
     el('p', { class: 'ap-muted', style: { margin: '0 0 10px', fontSize: '12px' } }, [
-      'Street and Terrain are included. To add satellite or any other basemap, paste a tile URL '
-      + 'from a provider you have an account with (ArcGIS, MapTiler, Mapbox, Stadia, or your own '
-      + 'server) along with the credit line they require.',
+      'Plan IGN and IGN aerial photos are included (IGN Géoplateforme, a public French service). '
+      + 'You can add another IGN layer (cadastre, administrative limits…): only URLs starting with '
+      + 'https://data.geopf.fr/ are accepted, because a tile server sees the IP of every viewer.',
     ]),
     field('Tile URL', textInput(wb.config.tileUrl || '', (v) => { wb.config.tileUrl = v.trim(); refreshPreview(); },
       { placeholder: 'https://…/{z}/{x}/{y}.png' })),
@@ -1141,8 +1141,8 @@ function openWidgetEditor(block, ctx) {
     el('div', { class: 'ap-trust ap-trust--warn' }, [
       icon('shield'),
       el('div', {}, [
-        el('strong', { text: 'Runs with this dashboard\'s access to your document.' }),
-        el('div', { class: 'ap-muted', text: 'Whatever this dashboard can read, the nested widget can read; if this dashboard can write, so can it. Add only widgets you trust, from an address you know.' }),
+        el('strong', { text: 'Read-only, and only from approved addresses.' }),
+        el('div', { class: 'ap-muted', text: `The nested widget can read the table chosen below and nothing else; writing to the document is blocked. It receives that table's data, so only these addresses are accepted: ${WIDGET_URL_ALLOWLIST.join(', ')}` }),
       ]),
     ]),
     field('Widget URL', textInput(wb.config.url || '', (v) => { wb.config.url = v.trim(); refreshPreview(); }, { placeholder: 'https://…' }),

@@ -25,7 +25,7 @@ export const TEMPLATE = {
   tagline: 'Issues, releases, incidents and uptime on one status page',
   config: {
     version: 1,
-    theme: { paletteId: 'midnight', fontId: 'mono', mode: 'auto' },
+    theme: { paletteId: 'dsfr', fontId: 'marianne', mode: 'auto' },
     dataTable: 'Issues',
     header: {
       logoData: null, title: 'Anupress Dev', slogan: 'APIs and tools developers actually enjoy',

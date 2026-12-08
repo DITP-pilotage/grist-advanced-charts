@@ -30,7 +30,7 @@ export const TEMPLATE = {
   tagline: 'Donations, grants, volunteers and impact — one transparent view',
   config: {
     version: 1,
-    theme: { paletteId: 'forest', fontId: 'humanist', mode: 'auto' },
+    theme: { paletteId: 'dsfr', fontId: 'marianne', mode: 'auto' },
     dataTable: 'Donations',
     header: {
       logoData: null, title: 'Anupress Community', slogan: 'Making a measurable difference, together',

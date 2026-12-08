@@ -464,7 +464,7 @@ function openThemePanel() {
     }));
   openDrawer({ title: 'Theme & colors', body: [
     subhead('Color templates'), cards, divider(),
-    field('Font pairing', selectInput(FONT_PAIRS.map((f) => ({ value: f.id, label: f.name })), t.fontId || 'system', (v) => { t.fontId = v; applyTheme(working.theme, root); mark(); rerenderSoon(); })),
+    field('Font pairing', selectInput(FONT_PAIRS.map((f) => ({ value: f.id, label: f.name })), t.fontId || 'marianne', (v) => { t.fontId = v; applyTheme(working.theme, root); mark(); rerenderSoon(); })),
     field('Appearance', segmented([{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], t.mode || 'light', (v) => { t.mode = v; applyTheme(working.theme, root); mark(); rerenderSoon(); })),
     divider(), subhead('Custom accent (optional)'),
     el('div', { class: 'ap-row' }, [ el('span', { class: 'ap-label', text: 'Primary' }), colorInput(readPrimary(), (v) => { t.primary = v; applyTheme(working.theme, root); mark(); }) ]),

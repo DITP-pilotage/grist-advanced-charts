@@ -13,6 +13,12 @@
 //   space read as one colour. Ocean's #2 and #3 were 5.2 apart, which is not a difference anyone
 //   can see; Graphite's #1 and #2 were 9.6, in the pair that appears most often of all.
 export const PALETTES = [
+  // DSFR (Système de design de l'État): bleu France as primary, then the DSFR "illustrative"
+  // main colours, ordered so neighbours stay distinct. Red Marianne is left out of the series —
+  // in DSFR red means error.
+  { id: 'dsfr',     name: 'DSFR',     primary: '#000091', accent: '#6a6af4', series: ['#000091','#e4794a','#009081','#a558a0','#c3992a','#417dc4','#ce614a','#68a532'],
+    // DSFR dark scheme: bleu France becomes blue-france-625, the illustrative colours their 'moon' tints.
+    dark: { primary: '#8585f6', accent: '#b1b1f9', series: ['#8585f6','#fc8e5a','#21ab8e','#fea9fc','#d6b82d','#518fff','#ff9575','#7fe04b'] } },
   { id: 'aurora',   name: 'Aurora',   primary: '#6d5efc', accent: '#16c4a6', series: ['#6d5efc','#16c4a6','#ff8a5b','#ffd166','#ef476f','#4cc9f0','#b06bff','#06d6a0'] },
   { id: 'sunset',   name: 'Sunset',   primary: '#ff6b6b', accent: '#ffa94d', series: ['#ff6b6b','#ffa94d','#ffd43b','#f783ac','#9775fa','#4dabf7','#69db7c','#ff922b'] },
   // The primary was #1c7ed6, a mid-tone that neither white nor black could sit on at 4.5:1 —
@@ -51,6 +57,8 @@ export const PALETTES = [
 ];
 
 export const FONT_PAIRS = [
+  // Marianne, the State typeface, vendored in vendor/fonts (declared in styles/dsfr.css).
+  { id: 'marianne', name: 'Marianne (DSFR)', head: 'Marianne, arial, sans-serif', body: 'Marianne, arial, sans-serif' },
   { id: 'system',  name: 'Crisp Sans',  head: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif', body: '"Segoe UI", system-ui, -apple-system, Arial, sans-serif' },
   { id: 'serifmix',name: 'Editorial',   head: 'Georgia, "Times New Roman", serif', body: '"Segoe UI", system-ui, sans-serif' },
   { id: 'humanist',name: 'Humanist',    head: '"Trebuchet MS", "Segoe UI", sans-serif', body: '"Segoe UI", system-ui, sans-serif' },
