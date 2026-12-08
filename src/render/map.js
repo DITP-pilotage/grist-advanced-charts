@@ -8,6 +8,17 @@ import { currentSeriesColors, onColor, readableInk } from '../theme/apply.js';
 // DITP allowlist for custom basemaps: a tile server sees every viewer's IP and the areas they look
 // at, so only the IGN Géoplateforme (any of its layers) is accepted.
 export const TILE_URL_ALLOWLIST = ['https://data.geopf.fr/'];
+// The template is checked as the browser will load it: placeholders filled in, then normalised by
+// new URL ('..' and '%2e%2e' resolved), once per subdomain Leaflet may substitute for {s}.
+export function isTileUrlAllowed(template) {
+  if (typeof template !== 'string' || !template) return false;
+  return ['a', 'b', 'c'].every((sub) => {
+    try {
+      const href = new URL(template.replace(/\{s\}/g, sub).replace(/\{[^}]*\}/g, '0')).href;
+      return TILE_URL_ALLOWLIST.some((p) => href.startsWith(p));
+    } catch { return false; }
+  });
+}
 
 // `__apLeaflet` is captured in index.html the instant after leaflet.js and its cluster plugin have
 // run, so it is the reference we trust. `window.L` is the fallback, and it is a fallback rather
@@ -162,7 +173,7 @@ function mountOne(container) {
     // A block may still name its own tile server (see the Map block editor); that server then sees
     // the viewers' IPs, which is the editor's explicit choice.
     const layers = { 'Plan IGN': street, 'Photos aériennes IGN': ortho };
-    if (c.tileUrl && TILE_URL_ALLOWLIST.some((p) => c.tileUrl.startsWith(p))) {
+    if (isTileUrlAllowed(c.tileUrl)) {
       layers[c.tileLabel || 'Personnalisé'] = Lf.tileLayer(c.tileUrl, {
         attribution: c.tileAttribution || '', maxZoom: 19,
         maxNativeZoom: Number(c.tileMaxZoom) || 19,

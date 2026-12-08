@@ -24,7 +24,10 @@ export const WIDGET_URL_ALLOWLIST = [
   'https://ditp-pilotage.github.io/grist-widgets/',
 ];
 const pageBase = () => (typeof document !== 'undefined' ? document.baseURI : 'https://localhost/');
-export function isWidgetUrlAllowed(href) {
+// The check runs on the normalised URL (new URL resolves '..', '%2e%2e' and backslashes), never on
+// the raw string, so 'grist-widgets/../other/' cannot pass the prefix and then load elsewhere.
+export function isWidgetUrlAllowed(raw) {
+  const href = resolveWidgetUrl(raw);
   if (!href) return false;
   const own = new URL('examples/', pageBase()).href;
   return [own, ...WIDGET_URL_ALLOWLIST].some((p) => href.startsWith(p));
