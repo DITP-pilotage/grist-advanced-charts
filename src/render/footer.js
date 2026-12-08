@@ -10,10 +10,13 @@ export function buildFooter(config, opts = {}) {
       el('a', { href: l.tab ? '#' : (l.href || '#'), text: l.label,
         onClick: (e) => { if (l.tab) { e.preventDefault(); opts.onNav?.(l.tab); } } })));
 
-  // DITP: a quiet text credit to the upstream project (no logo); the MIT notice itself is in LICENSE.
-  const credit = el('a', { class: 'ap-footer__credit ap-footer__credit--quiet', href: 'https://github.com/anupress/grist-advanced-charts', target: '_blank', rel: 'noopener',
-    title: 'Widget open source Advanced Charts, par ANUPRESS (licence MIT), adapté par la DITP', onClick: (e) => e.stopPropagation() }, [
-    el('span', { text: 'd\'après Advanced Charts · ANUPRESS' }),
+  // DITP: a quiet text credit, one link to the upstream project and one to this fork. The MIT
+  // notice itself is in LICENSE.
+  const link = (href, text) => el('a', { href, text, target: '_blank', rel: 'noopener', onClick: (e) => e.stopPropagation() });
+  const credit = el('span', { class: 'ap-footer__credit ap-footer__credit--quiet' }, [
+    link('https://github.com/anupress/grist-advanced-charts', 'Widget open source par ANUPRESS'),
+    ' (licence MIT), ',
+    link('https://github.com/DITP-pilotage/grist-advanced-charts', 'adapté par la DITP'),
   ]);
 
   const inner = el('div', { class: 'ap-footer__inner' + (opts.editing ? ' ap-editable' : '') }, [

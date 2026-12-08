@@ -18,8 +18,12 @@ widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitH
 ### Marque
 - Plus de logo ANUPRESS par défaut. Sans logo chargé (en-tête → *Upload logo*), l'en-tête, les rapports,
   l'impression et les factures n'affichent que le titre. L'interface d'édition utilise une icône neutre.
-- Le crédit « Built with ANUPRESS » est remplacé par une mention discrète, « d'après Advanced Charts ·
-  ANUPRESS », qui renvoie vers le dépôt d'origine. La notice MIT reste dans `LICENSE`.
+- Le crédit « Built with ANUPRESS » est remplacé par une mention discrète en pied de page :
+  « [Widget open source par ANUPRESS](https://github.com/anupress/grist-advanced-charts) (licence MIT),
+  [adapté par la DITP](https://github.com/DITP-pilotage/grist-advanced-charts) ». La notice MIT reste dans `LICENSE`.
+- Fenêtres (consentement, choix du dashboard) au style DSFR : fond blanc, titre foncé. Les textes ne
+  mentionnent plus ANUPRESS, sauf le nom de la table `ANUPRESS_Config`, gardé pour ne pas perdre les
+  dashboards existants.
 
 ### Sécurité : widgets imbriqués en lecture seule
 Un bloc *Widget* ou un bloc *HTML/CSS/JS* avec accès Grist exécute du code que **n'importe quel éditeur
