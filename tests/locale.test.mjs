@@ -86,5 +86,21 @@ eq('integer', P('42', 'de-DE'), 42);
 eq('text is not a number', Number.isNaN(P('abc', 'de-DE')), true);
 eq('empty is not a number', Number.isNaN(P('', 'de-DE')), true);
 
+// ---- DITP: chart words follow a French document; series are named by the column label
+{
+  const { groupAggregate } = await import(pathToFileURL(_resolve(ROOT, 'src/stats/aggregate.js')).href);
+  const rows = [{ R: 'A', Montant_paye: 3 }, { R: 'B', Montant_paye: 4 }];
+  const cols = [{ id: 'R', type: 'Text', label: 'Région' }, { id: 'Montant_paye', type: 'Numeric', label: 'Montant payé' }];
+  u.setLocale('fr-FR');
+  eq('series take the column label', groupAggregate(rows, { dims: ['R'], measures: ['Montant_paye'], cols }).series[0].name, 'Montant payé');
+  eq('a count series is French', groupAggregate(rows, { dims: ['R'], cols }).series[0].name, 'Nombre');
+  eq('tr picks French', u.tr('No data', 'Pas de données'), 'Pas de données');
+  eq('without labels the id stays', groupAggregate(rows, { dims: ['R'], measures: ['Montant_paye'] }).series[0].name, 'Montant_paye');
+  u.setLocale('en-US');
+  eq('tr picks English', u.tr('No data', 'Pas de données'), 'No data');
+  eq('an English count series', groupAggregate(rows, { dims: ['R'], cols }).series[0].name, 'Count');
+  u.setLocale(null);
+}
+
 console.log(`locale: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -87,6 +87,10 @@ export function docCurrency() {
 /** For the tests, and for a page that learns its locale after loading. */
 export function setLocale(locale, currency) { LOCALE = locale || null; CURRENCY = currency === undefined ? undefined : currency; }
 const isEnglish = () => /^en(-|$)/i.test(docLocale());
+// DITP: the few words a dashboard shows its readers (chart badges, auto subtitles, empty states)
+// follow a French document. ponytail: two languages, a real catalogue if a third is ever needed.
+export const isFrench = () => /^fr(-|$)/i.test(docLocale());
+export const tr = (en, fr) => (isFrench() ? fr : en);
 // Where the locale puts a currency symbol, and whether a space separates it: read from how it
 // writes euros, then applied to whatever symbol the author typed ("€", "$", "CHF").
 function withCurrency(num, sym) {

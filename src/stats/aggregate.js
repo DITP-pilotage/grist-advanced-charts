@@ -1,7 +1,7 @@
 // Pure-JS statistics engine (no server). Group-by + aggregation, KPI deltas, and the
 // numeric helpers behind the spreadsheet-style stats. Operates on plain row objects.
 
-import { formatCellValue, isStructuredType } from '../util.js';
+import { formatCellValue, isStructuredType, tr } from '../util.js';
 
 export const AGGREGATIONS = [
   { id: 'sum', label: 'Sum' },
@@ -210,7 +210,7 @@ export function groupAggregate(rows, opts) {
     }
     const list = measures.length ? measures : ['__count'];
     series = list.map((m) => ({
-      name: m === '__count' ? 'Count' : m,
+      name: m === '__count' ? tr('Count', 'Nombre') : (Array.isArray(cols) && cols.find((c) => c.id === m)?.label) || m,
       data: cats.map((c) => round(aggregate((bucket.get(c) || {})[m] || [], m === '__count' ? 'count' : agg))),
     }));
   }
