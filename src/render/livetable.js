@@ -4,7 +4,7 @@
 // its interactivity (search/sort/page) is self-contained DOM event wiring set up once here.
 
 import { el, debounce, formatCellValue, isStructuredType } from '../util.js';
-import { icon, brandLogo } from '../assets/icons.js';
+import { icon } from '../assets/icons.js';
 import { isDateColumn } from '../grist/dates.js';
 
 // Tolerates the separators people actually have in their data — "1,200", "$1,200", "45%", "(300)"
@@ -268,8 +268,7 @@ export function renderLiveTable(block, ctx) {
   const brand = ctx.config?.header || {};
   const reportHead = el('div', { class: 'ap-livetable__report' }, [
     el('div', { class: 'ap-livetable__reportbrand' }, [
-      el('span', { class: 'ap-livetable__reportlogo' },
-        [brand.logoData ? el('img', { src: brand.logoData, alt: '' }) : brandLogo(34)]),
+      brand.logoData ? el('span', { class: 'ap-livetable__reportlogo' }, [el('img', { src: brand.logoData, alt: '' })]) : null,
       el('span', { class: 'ap-livetable__reportname', text: brand.title || '' }),
     ]),
     el('div', { class: 'ap-livetable__reportmeta' }, [

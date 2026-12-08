@@ -131,5 +131,9 @@ h1, h2, h3, h4, .ap-brand__name { letter-spacing: 0; font-weight: 700; color: va
 }
 .ap-progressblock__track, .ap-progressblock__fill { border-radius: 0; }
 
+/* ---- Upstream credit: present but quiet ---- */
+.ap-footer__credit--quiet { font-size: var(--ap-fs-xs); color: var(--ap-text-mute); }
+.ap-footer__credit--quiet:hover { color: var(--ap-link); text-decoration: underline; }
+
 /* ---- Motion: DSFR is sober — no lift-on-hover, no entrance bounce ---- */
 .ap-block { animation: none; }

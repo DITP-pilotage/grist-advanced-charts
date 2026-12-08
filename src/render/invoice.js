@@ -21,7 +21,7 @@
 // block does anything.
 
 import { el, fmtNumber, clone, formatCellValue } from '../util.js';
-import { icon, brandLogo } from '../assets/icons.js';
+import { icon } from '../assets/icons.js';
 import { sanitizeToFragment } from '../security/sanitize.js';
 
 // Four masthead treatments. They share one document body — only the top of the page changes,
@@ -169,12 +169,9 @@ function buildDocument(row, c, ctx) {
   // brand mark when no logoData is set, and the invoice did not. "Use the logo the website has"
   // means whatever the header actually displays, so the same fallback applies here. Upload one and
   // both change together.
-  const logo = (cls) => {
-    const node = from.logoData
-      ? el('img', { src: from.logoData, alt: from.name })
-      : brandLogo(46);
-    return el('span', { class: cls || 'ap-invoice__logo' }, [node]);
-  };
+  const logo = (cls) => (from.logoData   // DITP: no default logo, like the header
+    ? el('span', { class: cls || 'ap-invoice__logo' }, [el('img', { src: from.logoData, alt: from.name })])
+    : null);
   const word = c.documentTitle || 'Invoice';
   const number = String(row[c.numberColumn] ?? `#${row.id}`);
   const statusPill = status
