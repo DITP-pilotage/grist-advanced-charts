@@ -44,10 +44,8 @@ un fond personnalisé (URL de tuiles) ; ce serveur-là verra alors les IP des le
 | Thème DSFR clair | Thème DSFR sombre |
 |---|---|
 | ![](docs/screenshots/light.jpg) | ![](docs/screenshots/dark.jpg) |
-| **Plan IGN** | **Plan IGN zoomé** |
-| ![](docs/screenshots/ign-plan.jpg) | ![](docs/screenshots/ign-zoom.jpg) |
-| **Photos aériennes IGN** | **Carte en mode sombre** |
-| ![](docs/screenshots/ign-ortho-zoom.jpg) | ![](docs/screenshots/ign-dark.jpg) |
+| **Carte (Plan IGN, mode sombre)** | |
+| ![](docs/screenshots/ign-dark.jpg) | |
 
 ### Suivre l'upstream
 ```bash
