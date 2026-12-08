@@ -96,6 +96,7 @@ h1, h2, h3, h4, .ap-brand__name { letter-spacing: 0; font-weight: 700; color: va
 .ap-btn--sm { min-height: 32px; padding: 4px 12px; font-size: var(--ap-fs-sm); }
 .ap-btn--icon { border-radius: 0; padding: 8px; }
 .ap-btn--danger { --fg: var(--ap-warn); box-shadow: inset 0 0 0 1px var(--ap-warn); }
+.ap-pickbtn:not(.is-on) { --bg: var(--ap-surface); }  /* floats over tile icons: must stay opaque */
 
 /* ---- Inputs (fr-input / fr-select) ---- */
 .ap-input, .ap-select, .ap-textarea {
