@@ -11,6 +11,7 @@ import { getChartType, CARTESIAN, SINGLE_SERIES } from './catalog.js';
 import { currentSeriesColors, readVar } from '../theme/apply.js';
 import { fmtNumber, pctText } from '../util.js';
 
+import { tr, trn } from '../i18n.js';
 const ec = () => window.echarts;
 
 function palette(block) {
@@ -34,7 +35,7 @@ function tooltipCfg(trigger = 'axis') {
            textStyle: { color: readVar('--ap-text') || '#1f2233' }, extraCssText: 'border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);' };
 }
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MON = [tr('Jan'), tr('Feb'), tr('Mar'), tr('Apr'), tr('May'), tr('Jun'), tr('Jul'), tr('Aug'), tr('Sep'), tr('Oct'), tr('Nov'), tr('Dec')];
 // A category axis built from a Date column arrives as raw ISO strings. Twelve of "2025-01-01" is
 // long enough to trip the rotation heuristic below, so a simple monthly trend rendered as a wall
 // of angled timestamps. Shortening to "Jan"/"Feb" (or "Jan 25" when the range crosses a year, or
@@ -92,7 +93,7 @@ export function buildOption(block, ctx) {
     // complete circle out of incomplete data — an 8-category pie limited to 5 showed 83% of the
     // total and looked like all of it. Pooling the remainder keeps the circle honest. Bars and
     // lines make no such claim, so there a limit still simply means "top N".
-    otherLabel: WHOLE_SHAPED.has(type) ? 'Other' : null,
+    otherLabel: WHOLE_SHAPED.has(type) ? tr('Other') : null,
   });
 
   // Display labels only — the aggregation above already used the raw values.
@@ -122,20 +123,28 @@ export function buildOption(block, ctx) {
   const catRotate = flatWidth > 55 ? (maxLabelLen > 14 || nCats > 12 ? 45 : 30) : 0;
   const showAllCats = catRotate > 0 && nCats <= 18;
 
+  // Values on the marks, when the author asks: above a column or a line point, after a horizontal
+  // bar, and inside each segment when series are stacked, where outside they would pile up.
+  const valueLabel = cfg.showValues
+    ? { show: true, fontSize: 11, formatter: (p) => (p.value == null ? '' : fmt(p.value)),
+      ...(stacked && !isLineish ? { position: 'inside' } : { position: isBar ? 'right' : 'top', color: axisText() }) }
+    : undefined;
   const series = g.series.map((s) => {
     if (isLineish) {
       return { name: s.name, type: 'line', data: s.data, smooth, symbol: 'circle', symbolSize: 6,
         showSymbol: g.categories.length <= 14, lineStyle: { width: 3 },
         areaStyle: type === 'area' ? { opacity: 0.18 } : undefined,
-        stack: stacked ? 'total' : undefined, emphasis: { focus: 'series' } };
+        stack: stacked ? 'total' : undefined, emphasis: { focus: 'series' }, label: valueLabel };
     }
     return { name: s.name, type: 'bar', data: s.data, stack: stacked ? 'total' : undefined,
-      barMaxWidth: 46, itemStyle: { borderRadius: isBar ? [0, 6, 6, 0] : [6, 6, 0, 0] }, emphasis: { focus: 'series' } };
+      barMaxWidth: 46, itemStyle: { borderRadius: isBar ? [0, 6, 6, 0] : [6, 6, 0, 0] }, emphasis: { focus: 'series' }, label: valueLabel };
   });
 
   return {
     color: colors, animationDuration: 600, animationEasing: 'cubicOut',
-    grid: baseGrid(showLegend), legend: legendCfg(showLegend), tooltip: tooltipCfg('axis'),
+    // A value after the longest horizontal bar needs room the plain grid does not leave.
+    grid: { ...baseGrid(showLegend), ...(valueLabel && isBar && !stacked ? { right: 48 } : {}) },
+    legend: legendCfg(showLegend), tooltip: tooltipCfg('axis'),
     xAxis: isBar ? valAxis() : catAxis(cats, { rotate: catRotate, showAll: showAllCats }),
     // A category y axis starts at the bottom, so a horizontal bar read its groups upwards: "Largest
     // first" put the largest last to a reader, A to Z read Z first, a Choice list ran backwards.
@@ -202,7 +211,7 @@ function funnelOption(data, colors, { staged = false } = {}) {
         if (!staged || p.dataIndex === 0) return head;
         const step = ratePct(p.value, rows[p.dataIndex - 1]?.value);
         const all = ratePct(p.value, first);
-        return `${head}<br/>${step} of ${rows[p.dataIndex - 1].name}<br/>${all} of ${rows[0].name}`;
+        return `${head}<br/>${tr('{rate} of {stage}', { rate: step, stage: rows[p.dataIndex - 1].name })}<br/>${tr('{rate} of {stage}', { rate: all, stage: rows[0].name })}`;
       } },
     legend: legendCfg(true),
     series: [{ type: 'funnel', left: '8%', right: '8%', top: 40, bottom: 8, minSize: '14%', gap: 2,
@@ -289,7 +298,7 @@ export function renderChart(container, block, ctx) {
   if (!inst || inst.isDisposed?.()) { inst = ec().init(container, null, { renderer: 'canvas' }); registry.set(container, inst); }
   let option;
   try { option = buildOption(block, ctx); }
-  catch (e) { container.innerHTML = '<div class="ap-empty">Could not build chart</div>'; return inst; }
+  catch (e) { container.innerHTML = '<div class="ap-empty">' + tr('Could not build chart') + '</div>'; return inst; }
   option.textStyle = { fontFamily: readVar('--ap-font-body') || 'sans-serif', ...(option.textStyle || {}) };
   inst.setOption(option, true);
   return inst;

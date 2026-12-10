@@ -4,6 +4,7 @@
 //   Edit  : triggered by the Edit button        -> consent -> full access -> builder
 
 import { clone, toast } from './util.js';
+import { tr, trn, uiLanguage } from './i18n.js';
 import * as bridge from './grist/bridge.js';
 import { DummyProvider, GristProvider, tablesInConfig, adaptConfigToTable, adaptTemplateToTable } from './data/provider.js';
 import { DEFAULT_SITE, emptySite } from './data/default-site.js';
@@ -19,6 +20,8 @@ import { installWidgetHost } from './grist/widget-host.js';
 import { hostThemeForWidgets } from './render/embed.js';
 
 const root = document.getElementById('anupress-root');
+// The interface language (i18n.js), so screen readers and the browser's spell-checker follow it.
+try { document.documentElement.lang = uiLanguage(); } catch {}
 
 // Before the handshake, so the first things Grist sends — theme, access, the linked table — are
 // on record for any nested widget that asks later.
@@ -156,15 +159,15 @@ function drawView() {
     onSaveLayout: bridge.isLive() ? async (tab) => {
       try {
         const ok = await bridge.escalateToFull();
-        if (!ok) { toast(bridge.ACCESS_HELP + ' You can still print the layout.', 'err'); return; }
+        if (!ok) { toast(bridge.ACCESS_HELP + ' ' + tr('You can still print the layout.'), 'err'); return; }
         app.config = { ...app.config, tabs: [...(app.config.tabs || []), tab] };
         const saved = await bridge.saveConfig(app.config);
-        if (!saved) { toast('Could not write the page to your document.', 'err'); return; }
+        if (!saved) { toast(tr('Could not write the page to your document.'), 'err'); return; }
         renderView();
         app.siteApi?.showTab(tab.id);
       } catch (e) {
         console.warn('[ANUPRESS] could not save the printable layout', e);
-        toast('Could not save the layout — ' + (e?.message || 'unknown error'), 'err');
+        toast(tr('Could not save the layout — {error}', { error: e?.message || tr('unknown error') }), 'err');
       }
     } : null,
     // Re-read every table this page uses, then draw again. Edits to the linked table arrive by
@@ -179,10 +182,10 @@ function drawView() {
         // answer "what does the document say now", so it re-reads schema and the table list too.
         const { reloaded } = await app.provider.reload(tables);
         renderView();
-        toast(`Refreshed ${reloaded} table${reloaded === 1 ? '' : 's'} from your document`, 'ok');
+        toast(trn('Refreshed {count} table from your document', 'Refreshed {count} tables from your document', reloaded), 'ok');
       } catch (e) {
         console.warn('[ANUPRESS] refresh failed', e);
-        toast('Could not refresh — ' + (e?.message || 'unknown error'), 'err');
+        toast(tr('Could not refresh — {error}', { error: e?.message || tr('unknown error') }), 'err');
       }
     } : null,
     onToggleTheme: () => {
@@ -225,17 +228,17 @@ async function startEdit() {
           await gp.prime(tablesInConfig(app.config));
           provider = gp; live = true;
         } else {
-          toast('No data tables found — add a table in Grist, then reopen Edit.', 'err');
+          toast(tr('No data tables found — add a table in Grist, then reopen Edit.'), 'err');
         }
       } else {
-        toast(bridge.ACCESS_HELP + ' Until then the editor is a preview and cannot save.', 'err');
+        toast(bridge.ACCESS_HELP + ' ' + tr('Until then the editor is a preview and cannot save.'), 'err');
       }
     } else {
-      toast('Demo editor — changes are not saved outside Grist.', '');
+      toast(tr('Demo editor — changes are not saved outside Grist.'), '');
     }
   } catch (e) {
     console.error('[ANUPRESS] startEdit: failed to load your Grist data', e);
-    toast('Could not load your Grist data (' + (e?.message || 'unknown error') + '). Opening the editor anyway.', 'err');
+    toast(tr('Could not load your Grist data ({error}). Opening the editor anyway.', { error: e?.message || tr('unknown error') }), 'err');
   }
 
   app.provider = provider; app.live = live;
@@ -257,7 +260,7 @@ async function startEdit() {
         } else {
           const cfg = choice.mode === 'copy' ? clone(app.config) : { ...emptySite(), theme: clone(app.config.theme || {}) };
           const id = await bridge.createDashboard(choice.name, cfg);
-          if (!id) { toast('Could not create the dashboard. Opening the current one instead.', 'err'); }
+          if (!id) { toast(tr('Could not create the dashboard. Opening the current one instead.'), 'err'); }
           else { await bridge.setDashboard(id); app.config = cfg; }
         }
         try { await provider.prime?.(tablesInConfig(app.config)); } catch (e) { console.warn('[ANUPRESS] could not load the dashboard\'s tables', e); }
@@ -285,7 +288,7 @@ async function startEdit() {
   } catch (e) {
     editing = false;
     console.error('[ANUPRESS] startEdit: failed to open the editor', e);
-    toast('Could not open the editor (' + (e?.message || 'unknown error') + ').', 'err');
+    toast(tr('Could not open the editor ({error}).', { error: e?.message || tr('unknown error') }), 'err');
   }
 }
 
