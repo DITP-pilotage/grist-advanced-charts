@@ -19,6 +19,7 @@ import {
   calcEmbed, placeholderImage,
 } from './templates/_helpers.js';
 import { designSignature } from '../util.js';
+import { tr, localizeTemplate } from '../i18n.js';
 
 export const SITE_VERSION = 1;
 
@@ -32,9 +33,9 @@ export function emptySite() {
     version: SITE_VERSION,
     theme: { paletteId: 'dsfr', fontId: 'marianne', mode: 'auto' },
     dataTable: null,
-    header: { logoData: null, title: 'My dashboard', slogan: '', menu: [{ label: 'Page 1', tab: 'tab-1' }] },
+    header: { logoData: null, title: tr('My dashboard'), slogan: '', menu: [{ label: tr('Page 1'), tab: 'tab-1' }] },
     footer: { text: '', links: [], showCredit: true },
-    tabs: [{ id: 'tab-1', title: 'Page 1', hero: { enabled: false }, blocks: [] }],
+    tabs: [{ id: 'tab-1', title: tr('Page 1'), hero: { enabled: false }, blocks: [] }],
   };
 }
 
@@ -52,7 +53,7 @@ const stat = (id, label, column, agg, icon, fmt, span = 3) =>
 const chart = (id, title, chartType, dims, measures, extra = {}, span = 6) =>
   ({ id, type: 'chart', span, config: { table: 'Sales', title, chartType, dims, measures, agg: 'sum', ...extra } });
 
-export const DEFAULT_SITE = {
+const BASE_SITE = {
   version: SITE_VERSION,
   theme: { paletteId: 'dsfr', fontId: 'marianne', mode: 'auto' },
   dataTable: 'Sales',
@@ -295,7 +296,7 @@ export const DEFAULT_SITE = {
         counter('x6', 'Minutes to first chart', 0, 2, {}, 3),
         { id: 'x7', type: 'divider', span: 12, config: { style: 'solid', thickness: 1, color: null } },
         accordion('x8', 'Frequently asked questions', [
-          { q: 'Does my data ever leave my browser?', a: 'No. Every chart, table and calculation runs client-side against your own Grist document. There is no ANUPRESS server, no analytics and no third-party calls. The single exception is map tiles, fetched from a public tile service that sees the map area and your IP address — never your data. If you use no map block, nothing is fetched at all.' },
+          { q: 'Does my data ever leave my browser?', a: 'Your browser downloads map tiles and any configured GeoJSON file from their hosts. Area values are matched and colored locally.' },
           { q: 'Why does it ask for full document access?', a: 'Read-only access is limited to the one table the widget was added to. Full access is what lets blocks on a single page read different tables — as the Team page here does — and what lets the calendar write a rescheduled date back. You are asked once, and you can decline and still use everything read-only.' },
           { q: 'Where is my dashboard saved?', a: 'In the widget options of your own document, as plain configuration. There is nothing to back up separately, and copying the document copies the dashboard with it.' },
           { q: 'Does it work with self-hosted Grist?', a: 'Yes. The widget is a static page with no backend of its own, so it behaves the same against hosted Grist, a self-hosted instance, or grist-core running on your laptop.' },
@@ -316,5 +317,7 @@ export const DEFAULT_SITE = {
 // template picker could only infer the template from the block ids, and an inference cannot say
 // whether the design was changed since, so every fresh demo was badged "Active · edited" and its
 // row offered a reset of a design nobody had touched. (The signature ignores these two fields.)
+// In the interface language (i18n.js): its titles, labels and prose, never its table or column names.
+export const DEFAULT_SITE = localizeTemplate(BASE_SITE);
 DEFAULT_SITE.templateId = 'demo-dashboard';
 DEFAULT_SITE.templateSig = designSignature(DEFAULT_SITE);

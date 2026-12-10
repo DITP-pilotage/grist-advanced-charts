@@ -3,6 +3,7 @@
 
 import { el } from '../util.js';
 
+import { tr, trn } from '../i18n.js';
 export function buildFooter(config, opts = {}) {
   const f = config.footer || {};
   const links = el('div', { class: 'ap-footer__links' },
@@ -14,9 +15,9 @@ export function buildFooter(config, opts = {}) {
   // notice itself is in LICENSE.
   const link = (href, text) => el('a', { href, text, target: '_blank', rel: 'noopener', onClick: (e) => e.stopPropagation() });
   const credit = f.showCredit === false ? null : el('span', { class: 'ap-footer__credit ap-footer__credit--quiet' }, [
-    link('https://github.com/anupress/grist-advanced-charts', 'Widget open source par ANUPRESS'),
-    ' (licence MIT), ',
-    link('https://github.com/DITP-pilotage/grist-advanced-charts', 'adapté par la DITP'),
+    link('https://github.com/anupress/grist-advanced-charts', tr('Open source widget by ANUPRESS')),
+    tr(' (MIT license), '),
+    link('https://github.com/DITP-pilotage/grist-advanced-charts', tr('adapted by DITP')),
   ]);
 
   const inner = el('div', { class: 'ap-footer__inner' + (opts.editing ? ' ap-editable' : '') }, [

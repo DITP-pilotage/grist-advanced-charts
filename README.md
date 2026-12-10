@@ -65,6 +65,8 @@ sans clé) : *Plan IGN* par défaut et *Photos aériennes IGN*. L'IP des lecteur
 ne partent donc plus vers OpenStreetMap / OpenTopoMap, uniquement vers un service public français.
 Couverture : France et DOM (le reste du monde seulement à faible zoom). Les fonds personnalisés sont limités
 aux couches IGN (voir *Listes blanches*).
+Exception : une carte par zones charge son fichier GeoJSON depuis l'hébergeur choisi par l'éditeur, qui voit
+l'IP des lecteurs (aucune liste blanche, voir [`SECURITY.md`](SECURITY.md)).
 
 ### Captures
 
@@ -160,9 +162,10 @@ list of its own.
 ## Privacy, stated plainly
 
 ANUPRESS has no server. The widget is a static page; every chart, table, invoice and QR code is
-computed in the viewer's browser, and nothing is ever transmitted to us or anyone else. The one
-exception: a **Map** block loads its background tiles from the IGN Géoplateforme (see the DITP fork
-section below), so that service sees the viewer's IP and the viewed area — never any table data.
+computed in the viewer’s browser. A **Map** block requests its background tiles from the IGN
+Géoplateforme (see the DITP fork section above) and, in areas mode, boundaries from the GeoJSON host
+configured in the block. Each host sees the viewer’s IP address, and tile requests also identify the
+viewed area. The widget joins table values to boundaries locally: table data is never sent.
 The HTML/CSS/JS block runs in a sandboxed frame that cannot reach your document unless you
 switch on its Grist access, and nested widgets are read-only on their own table (see below). Each time you click **Edit**, a consent screen states all of this before anything
 happens.
@@ -204,9 +207,39 @@ Useful while developing:
 The production build (`node build.mjs`: esbuild bundle + minify + obfuscation into `dist/`) runs in
 CI on every push — you never need it locally.
 
-Repo map: `src/` widget code (entry: `main.js`) · `src/data/templates/` the 10 templates and their
+Repo map: `src/` widget code (entry: `boot.js`, which loads the reader's language, then `main.js`) · `src/data/templates/` the 10 templates and their
 sample data · `src/render/` block renderers · `src/builder/` the editor · `vendor/` vendored libs ·
 `scripts/serve.ps1` dev server · `examples/` a CSV to import for testing with real tables.
+
+## Translations
+
+The interface, the templates and the demo site are available in English, French and German. The
+language is chosen from the first of these that has a translation:
+
+1. `?language=` — the reader's Grist interface language, passed by Grist to every custom widget
+2. `?culture=` — the document's locale (Document settings → Locale), reduced to its language
+3. the browser's preferred languages
+4. otherwise English
+
+Add `?demo=1&language=fr` to the URL to check a translation locally. Numbers, dates and currencies
+are separate: they always follow the document's locale, whatever the interface language.
+
+The English text in the code is the key (`tr('Add chart')`, `trn('{count} row', '{count} rows', n)`
+for plurals, chosen with `Intl.PluralRules`), so English needs no dictionary. Translations live in
+[`src/i18n/`](src/i18n/): `<lang>.json` for the interface, `<lang>.templates.json` for the visible
+text of the templates and demo site (table and column names are never translated). A missing entry
+falls back to English. `npm run i18n` reports what each language is missing, unused or has with the
+wrong `{placeholders}`; `npm run i18n -- --write` adds every missing message with an empty value.
+
+Only the reader's language is downloaded, after the widget starts and before anything is drawn: an
+English reader fetches nothing, and the dictionaries are never part of `app.js` (the build copies
+them to `dist/assets/i18n/`).
+
+**Adding a language is a welcome pull request.** Create empty `<lang>.json` and
+`<lang>.templates.json` files (`{}`), add the code to `LANGUAGES` in [`src/i18n.js`](src/i18n.js),
+run `npm run i18n -- --write` to list every message,
+fill in the values, check the result with `?demo=1&language=<lang>`, then open a PR. Corrections
+to an existing translation are just as welcome.
 
 ## Feedback & feature requests
 

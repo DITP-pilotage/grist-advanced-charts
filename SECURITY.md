@@ -36,6 +36,9 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 4. **Les bibliothèques intégrées** (`vendor/` : ECharts 5.6.0, Leaflet 1.9.4,
    grist-plugin-api…) sont versionnées dans le dépôt, donc figées. Toute mise à jour passe par une
    PR relue.
+5. **Les cartes par zones** chargent leur GeoJSON depuis n'importe quelle URL `https://` choisie par un
+   éditeur : `TILE_URL_ALLOWLIST` ne s'y applique pas. L'hébergeur voit l'IP des lecteurs, jamais les
+   données des tables (la jointure se fait dans le navigateur).
 
 ## Signaler une faille
 

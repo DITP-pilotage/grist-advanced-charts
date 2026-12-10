@@ -3,20 +3,21 @@
 
 import { formatCellValue, isStructuredType } from '../util.js';
 
+import { tr, trn } from '../i18n.js';
 export const AGGREGATIONS = [
-  { id: 'sum', label: 'Sum' },
-  { id: 'avg', label: 'Average' },
+  { id: 'sum', label: tr('Sum') },
+  { id: 'avg', label: tr('Average') },
   // 'count' counts every row, blanks included. That is a reasonable thing to want, but it is not
   // what "Count" on a *column* suggests, and it disagrees with Average on the same column, which
   // divides by the values that are actually there. Both are now offered under names that say which
   // is which. 'count' keeps its old behaviour so no dashboard already built changes its numbers.
-  { id: 'count', label: 'Count rows' },
-  { id: 'countv', label: 'Count values' },
-  { id: 'countd', label: 'Distinct count' },
-  { id: 'min', label: 'Minimum' },
-  { id: 'max', label: 'Maximum' },
-  { id: 'median', label: 'Median' },
-  { id: 'stdev', label: 'Std. deviation' },
+  { id: 'count', label: tr('Count rows') },
+  { id: 'countv', label: tr('Count values') },
+  { id: 'countd', label: tr('Distinct count') },
+  { id: 'min', label: tr('Minimum') },
+  { id: 'max', label: tr('Maximum') },
+  { id: 'median', label: tr('Median') },
+  { id: 'stdev', label: tr('Std. deviation') },
 ];
 
 const num = (v) => { const n = typeof v === 'number' ? v : parseFloat(v); return isFinite(n) ? n : null; };
@@ -210,7 +211,7 @@ export function groupAggregate(rows, opts) {
     }
     const list = measures.length ? measures : ['__count'];
     series = list.map((m) => ({
-      name: m === '__count' ? 'Count' : m,
+      name: m === '__count' ? tr('Count') : m,
       data: cats.map((c) => round(aggregate((bucket.get(c) || {})[m] || [], m === '__count' ? 'count' : agg))),
     }));
   }
@@ -245,7 +246,7 @@ export function groupAggregate(rows, opts) {
 
 // Scatter / bubble: raw points, optionally grouped by a dimension.
 export function scatterPoints(rows, { x, y, size, group }) {
-  if (!group) return [{ name: y || 'Points', points: rows.map((r) => pt(r, x, y, size)) }];
+  if (!group) return [{ name: y || tr('Points'), points: rows.map((r) => pt(r, x, y, size)) }];
   const map = new Map();
   for (const r of rows) {
     const g = keyOf(r[group]);
@@ -270,20 +271,35 @@ function pt(r, x, y, size) {
 // whose orders doubled showed about 0% on a summed revenue, because only the average order could
 // move it (found building the Glutbohne case study, 3.10.4). One period alone has nothing before it,
 // so no figure is shown rather than a made-up one.
-export function computeKpi(rows, { column, agg = 'sum', deltaBy }) {
+export function computeKpi(rows, { column, agg = 'sum', deltaBy, value: shown }) {
+  const key = (r) => (r[deltaBy] == null ? '' : String(r[deltaBy]));
+  const num = (k) => k.trim() !== '' && Number.isFinite(Number(k));
+  const periods = deltaBy
+    ? [...new Set(rows.map(key))].filter((k) => k !== '')
+      .sort((a, b) => (num(a) && num(b) ? Number(a) - Number(b) : a.localeCompare(b)))
+    : [];
+  const over = (set) => round(aggregate(rows.filter((r) => set.has(key(r))).map((r) => r[column]), agg));
+
+  // value: 'latest' shows the last period alone, against the one before it. For a table that
+  // holds a running total per week, the whole range summed or maxed is not "where we are now":
+  // a week that went down was hidden behind an earlier, higher one.
+  if (shown === 'latest' && periods.length) {
+    const value = over(new Set(periods.slice(-1)));
+    let delta = null;
+    if (periods.length > 1) {
+      const prev = over(new Set(periods.slice(-2, -1)));
+      if (prev) delta = round(((value - prev) / Math.abs(prev)) * 100);
+    }
+    return { value, delta };
+  }
+
   const value = round(aggregate(rows.map((r) => r[column]), agg));
   let delta = null;
   if (deltaBy && rows.length > 3) {
-    const key = (r) => (r[deltaBy] == null ? '' : String(r[deltaBy]));
-    const num = (k) => k.trim() !== '' && Number.isFinite(Number(k));
-    const periods = [...new Set(rows.map(key))].filter((k) => k !== '')
-      .sort((a, b) => (num(a) && num(b) ? Number(a) - Number(b) : a.localeCompare(b)));
     const half = Math.floor(periods.length / 2);
     if (half >= 1) {
-      const early = new Set(periods.slice(0, half));
-      const late = new Set(periods.slice(periods.length - half));
-      const prev = round(aggregate(rows.filter((r) => early.has(key(r))).map((r) => r[column]), agg));
-      const curr = round(aggregate(rows.filter((r) => late.has(key(r))).map((r) => r[column]), agg));
+      const prev = over(new Set(periods.slice(0, half)));
+      const curr = over(new Set(periods.slice(periods.length - half)));
       if (prev !== 0) delta = round(((curr - prev) / Math.abs(prev)) * 100);
     }
   }
