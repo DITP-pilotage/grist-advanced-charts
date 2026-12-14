@@ -204,7 +204,7 @@ function fromNested(entry, msg) {
   // rights of whoever is viewing. Only reads of its own section and cursor moves go up; writes
   // (applyUserActions…) and reads of other tables (GristDocAPI.fetchTable, listTables…) are refused.
   if (iface !== 'GristView' || !NESTED_ALLOWED.has(meth)) {
-    return fail(`Blocked: nested widgets may only read their own table (${iface}.${meth}).`, 'AP_BLOCKED');
+    return fail(tr('Blocked: nested widgets may only read their own table ({call}).', { call: `${iface}.${meth}` }), 'AP_BLOCKED');
   }
   relay(entry, msg);
 }

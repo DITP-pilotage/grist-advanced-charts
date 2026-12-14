@@ -3,6 +3,67 @@
 All notable changes to Advanced Charts (Grist widget by ANUPRESS).
 This project uses [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 
+## 3.15.0 — values on funnels, and one filter choice on every page
+
+Both come from Romain Thoyer, with tests.
+
+- **Funnels can show their values.** Show values now works on funnel charts too. Each stage's
+  name and figure then sit to its right, with a thin line to the stage. A funnel built from one
+  column per stage also shows the rate from the stage before. The labels take the theme's text
+  colour, so they read on a light card. Every stage is named there, so the legend goes. The
+  option is off by default.
+- **Funnel widths follow the figures.** The narrowest stage used to keep 14% of the width, so a
+  stage worth 1% of the first was drawn at 15%. Now it keeps 4 pixels. This changes every funnel:
+  the widths match the figures, and the last stage ends in a point instead of a flat edge.
+- **One filter choice on every page.** Two new slicer options and one for charts and stat cards.
+  All three are off by default.
+  - **Same choice on every page with this slicer.** Slicers on the same table and column that
+    have it share one choice. A week picked on one page is picked on the others.
+  - **Always keep one value.** The slicer opens on the newest value and can't be emptied, so it
+    has no Clear button and no All option. Numbers go by value. Other values go by what they
+    show, with the digits compared as numbers, so 2026-S10 comes after 2026-S9 and dates go by
+    date. The list shows the newest 200 values.
+  - **Values up to the slicer's choice**, on charts and stat cards beside such a slicer. 8 shows
+    the chosen week and the seven before it, so a chart of weekly running totals keeps its
+    history while the cards show one week.
+- **"Show how many rows each choice has" also hides the row count.** With it off, a slicer now
+  hides its "4 of 48 rows" line too, not only the count beside each value.
+- **Clear is translated** into French and German.
+- **Everything else is as before.**
+
+## 3.14.0 — French and German, area maps, values on charts, and read-only nested widgets
+
+All five come from Romain Thoyer, with tests.
+
+- **French and German.** The editor, the templates, the demo site and the published page now come in
+  French and German. The widget takes the language Grist is set to, then the document's locale, then
+  the browser's. Any other language stays English. A reader downloads only their own language, so
+  English costs nothing extra. When the page names no longer fit beside the site name, the menu
+  folds into the ☰ button. In French and German that happens at 800 to 900 px.
+- **Maps can fill areas.** A Map block can now draw areas instead of points (Draw: Areas). It loads
+  a GeoJSON file from an https:// address and colours each area by the rows whose key matches it.
+  Keys match as text, ignoring case and leading zeros, so 1 matches "01". An area shows its row
+  count, or the sum, average or another total of a value column. Colours come in 2 to 9 steps or as
+  a gradient between two colours, with an optional fixed minimum and maximum. An area with no rows
+  stays grey, with a dashed edge. The subtitle says how many areas have data and names keys that
+  are not in the file. The viewer's browser downloads the GeoJSON file from its host, the way it
+  downloads map tiles. The consent screen and the README say so.
+- **Charts can show their values.** Column, bar, line and area charts have a new option, Show
+  values. A value sits above its column or point, after its bar, or inside its segment when series
+  are stacked. It uses the axis's short format, like 90.31K. The option is off by default.
+- **A stat can show the latest period.** For a table that holds a running total per week or month,
+  a Stat block can now show only the last period (Number shown: Latest period only). It works
+  from the block's trend column. "vs prev. period" then compares it with the period before, and the
+  sparkline still shows every period. Whole range stays the default.
+- **Nested widgets are read-only.** A Widget block, or an HTML/CSS/JS block with Grist access, runs
+  code that any editor of the document can put there. It used to run with this widget's access,
+  under the rights of whoever viewed the page. Now it reads only the table chosen for it and can
+  move the cursor. Writing to the document, reading other tables and asking for an access token are
+  blocked. So a widget that edits data, like a kanban or a form, no longer saves from inside a
+  dashboard. The block editors, the consent screen and the README say so.
+- **Everything else is as before.** Charts, maps and stats draw as they did until someone picks the
+  new options.
+
 ## 3.13.0 — chart type labels can hide, and every Widget block gets its data
 
 Both sent in by Romain Thoyer, with tests. The Widget block fix first came from the copy of this
