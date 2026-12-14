@@ -51,6 +51,13 @@ function widthField(wb, ctx, def) {
   return field(tr('Block width'), seg, tr('Inside a section the cell sets the width. To take more cells, use Column span under Layout & style below.'));
 }
 
+// Read by slicersFor (data/slicer.js). Only meaningful beside a slicer that always keeps one value.
+function lookbackField(wb, onChange) {
+  return field(tr('Values up to the slicer\'s choice'),
+    textInput(String(wb.config.lookback || 1), (v) => { const n = clamp(Math.floor(Number(v)) || 1, 1, 400); if (n > 1) wb.config.lookback = n; else delete wb.config.lookback; onChange(); }, { type: 'number' }),
+    tr('Beside a slicer that always keeps one value. 1 shows the chosen week alone; 8 shows it with the seven before.'));
+}
+
 // ---------------- One copy per value ----------------
 // Shared by the Chart, Stat and Progress editors (data/split.js). Built fresh with the table-dependent
 // fields, because the column list is the table's: a split by a column the new table lacks is dropped
@@ -212,6 +219,7 @@ function openChartEditor(block, ctx) {
       typeGrid(columns),
       optionsBlock(),
       colorsBlock(),
+      lookbackField(wb, refreshPreview),
       splitFields(wb, provider, update),
     ].filter(Boolean));
   }
@@ -235,8 +243,10 @@ function openChartEditor(block, ctx) {
   function optionsBlock() {
     const type = wb.config.chartType;
     const box = el('div');
-    if (CARTESIAN.has(type)) {
+    if (CARTESIAN.has(type) || type === 'funnel') {
       box.append(checkboxRow(tr('Show values'), wb.config.showValues, (v) => { wb.config.showValues = v; refreshPreview(); }));
+    }
+    if (CARTESIAN.has(type)) {
       box.append(checkboxRow(tr('Stack series'), wb.config.stacked, (v) => { wb.config.stacked = v; refreshPreview(); }));
       if (type === 'line' || type === 'area') box.append(checkboxRow(tr('Smooth curve'), wb.config.smooth !== false, (v) => { wb.config.smooth = v; refreshPreview(); }));
 
@@ -420,6 +430,7 @@ function openStatEditor(block, ctx) {
         selectInput([{ value: '', label: tr('Whole range') }, { value: 'latest', label: tr('Latest period only') }],
           wb.config.value || '', (v) => { if (v) wb.config.value = v; else delete wb.config.value; refreshPreview(); }),
         tr('Latest period only: the number is the last period of the trend column, and "vs prev. period" compares it with the one before. For running totals, where the whole range would hide a drop.')),
+      lookbackField(wb, refreshPreview),
       splitFields(wb, provider, () => { buildDyn(); refreshPreview(); }),
     );
   }
@@ -1228,9 +1239,9 @@ function openEmbedEditor(block, ctx) {
     trustHost.replaceChildren(el('div', { class: 'ap-trust' + (on ? ' ap-trust--warn' : '') }, [
       icon(on ? 'shield' : 'code'),
       el('div', {}, [
-        el('strong', { text: on ? tr('Runs as a custom widget, with this dashboard\'s access to your document.') : tr('Runs in a sandboxed frame.') }),
+        el('strong', { text: on ? tr('Runs as a custom widget, read-only.') : tr('Runs in a sandboxed frame.') }),
         el('div', { class: 'ap-muted', html: on
-          ? tr('The Grist plugin API is loaded ahead of your code, so it works exactly as in a widget of your own: call <code>grist.ready({ columns: [&hellip;] })</code>, then <code>grist.onRecords(&hellip;)</code>. Your code can read what this dashboard can read, and write if it can write. You\'re responsible for whatever you put here.')
+          ? tr('The Grist plugin API is loaded ahead of your code, so it works as in a widget of your own: call <code>grist.ready({ columns: [&hellip;] })</code>, then <code>grist.onRecords(&hellip;)</code>. Your code can read the table you pick for it. Writing to the document and reading other tables are blocked. You\'re responsible for whatever you put here.')
           : tr('Your HTML, CSS and JavaScript run isolated from this widget and your Grist data — they can\'t read your tables, this widget\'s settings, or the page around them. You\'re responsible for whatever you put here.') }),
       ]),
     ]));
@@ -1396,6 +1407,8 @@ function openSlicerEditor(block, ctx) {
         wb.config.multi === false ? 'single' : 'multi', (v) => { wb.config.multi = v !== 'single'; refreshPreview(); })),
     ),
     checkboxRow(tr('Show how many rows each choice has'), wb.config.showCounts !== false, (v) => { wb.config.showCounts = v; refreshPreview(); }),
+    checkboxRow(tr('Always keep one value'), !!wb.config.required, (v) => { if (v) wb.config.required = true; else delete wb.config.required; refreshPreview(); }),
+    checkboxRow(tr('Same choice on every page with this slicer'), !!wb.config.shared, (v) => { if (v) wb.config.shared = true; else delete wb.config.shared; refreshPreview(); }),
     subhead(tr('When the page opens')),
     defaultsHost,
     checkboxRow(tr('Remember each reader\'s last choice on their device'), !!wb.config.remember, (v) => { wb.config.remember = v; refreshPreview(); }),

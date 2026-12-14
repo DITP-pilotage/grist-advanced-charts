@@ -81,7 +81,7 @@ export function buildOption(block, ctx) {
   if (type === 'gauge') return gaugeOption(cfg, rows, colors);
   if (type === 'radar') return radarOption(cfg, rows, colors, ctx.columns);
   // Checked before groupAggregate, which needs a dimension to group by and has none here.
-  if (isMeasureFunnel(cfg)) return funnelOption(measureFunnelData(cfg, rows, ctx.columns), colors, { staged: true });
+  if (isMeasureFunnel(cfg)) return funnelOption(measureFunnelData(cfg, rows, ctx.columns), colors, { staged: true, showValues: !!cfg.showValues });
 
   const g = groupAggregate(rows, {
     dims: cfg.dims || [], measures: cfg.measures || [], agg: cfg.agg || 'sum',
@@ -102,7 +102,7 @@ export function buildOption(block, ctx) {
   if (SINGLE_SERIES.has(type)) {
     const data = cats.map((c, i) => ({ name: c, value: g.series[0]?.data[i] ?? 0 }));
     if (type === 'treemap') return treemapOption(data, colors);
-    if (type === 'funnel') return funnelOption(data, colors);
+    if (type === 'funnel') return funnelOption(data, colors, { showValues: !!cfg.showValues });
     return pieOption(data, colors, type === 'doughnut');
   }
 
@@ -191,13 +191,20 @@ function ratePct(value, base) {
   return pctText(p >= 10 ? Math.round(p) : p >= 1 ? p.toFixed(1) : p.toFixed(2));
 }
 
-function funnelOption(data, colors, { staged = false } = {}) {
+function funnelOption(data, colors, { staged = false, showValues = false } = {}) {
   const rows = staged ? [...data] : [...data].sort((a, b) => b.value - a.value);
   const first = rows[0]?.value || 0;
+  // "Show values": the figure and the rate go on a line of their own beside the stage, in the theme's
+  // text colour, tied to it by a thin line. Every stage is named there, so the legend goes.
+  const valueLabel = { position: 'right', color: axisText(), fontSize: 12, lineHeight: 16, width: 160, overflow: 'break',
+    formatter: (p) => {
+      const rate = staged && p.dataIndex > 0 ? ratePct(p.value, rows[p.dataIndex - 1]?.value) : null;
+      return `${p.name}\n${[fmtNumber(p.value, {}), rate].filter(Boolean).join(' · ')}`;
+    } };
   // Stage labels carry conversion from the PREVIOUS stage, not from the first. "Of the leads we
   // got, 16% became customers" is the number anyone acts on; "0% of impressions" is arithmetic
   // nobody can use. The tooltip still gives the run from the top, for the overall picture.
-  const label = staged
+  const label = showValues ? valueLabel : staged
     ? { color: '#fff', fontSize: 12, fontWeight: 600,
         formatter: (p) => {
           const prev = rows[p.dataIndex - 1];
@@ -213,10 +220,12 @@ function funnelOption(data, colors, { staged = false } = {}) {
         const all = ratePct(p.value, first);
         return `${head}<br/>${tr('{rate} of {stage}', { rate: step, stage: rows[p.dataIndex - 1].name })}<br/>${tr('{rate} of {stage}', { rate: all, stage: rows[0].name })}`;
       } },
-    legend: legendCfg(true),
-    series: [{ type: 'funnel', left: '8%', right: '8%', top: 40, bottom: 8, minSize: '14%', gap: 2,
+    legend: legendCfg(!showValues),
+    // ECharts spreads the widths between minSize and the full width, so a minSize of 14% drew a stage
+    // worth 1% of the first at 15%. 4px only keeps a tiny stage visible.
+    series: [{ type: 'funnel', ...(showValues ? { left: 8, right: '45%', top: 8 } : { left: '8%', right: '8%', top: 40 }), bottom: 8, gap: 2, minSize: 4,
       sort: staged ? 'none' : 'descending',
-      label, labelLine: { show: false },
+      label, labelLine: { show: showValues, length: 48, lineStyle: { color: gridLine() } },
       itemStyle: { borderColor: readVar('--ap-surface') || '#fff', borderWidth: 1 }, data: rows }] };
 }
 

@@ -291,5 +291,58 @@ eq('a scope that fails falls back to the plain key', [...store3.m.keys()], ['ap-
 S.setRememberScope(null);
 S.clearAll(); S.resetSlicerDefaults();
 
+console.log('one choice across pages, always one value, and the values before it');
+{
+  const weeks = ['2026-S51', '2026-S52', '2026-S53', '2027-S01'];
+  const T = { Weeks: weeks.map((W, i) => ({ id: i + 1, W })), Facts: weeks.flatMap((W, i) => ['A', 'B'].map((D, j) => ({ id: i * 2 + j + 1, W, D }))), Other: [{ id: 1, X: 1 }] };
+  const base = { records: (t) => T[t] || [], columns: (t) => Object.keys(T[t]?.[0] || {}).filter((k) => k !== 'id').map((id) => ({ id, label: id, type: 'Text' })) };
+  const week = (id) => ({ id, type: 'slicer', config: { table: 'Weeks', column: 'W', shared: true, required: true } });
+  const card = { id: 'card', type: 'stat', config: { table: 'Facts' } };
+  const line = { id: 'line', type: 'chart', config: { table: 'Facts', lookback: 3 } };
+  const one = { blocks: [week('w1'), card, line] }, two = { blocks: [week('w2'), card] };
+  S.applySlicerDefaults(one, { store: null, provider: base }); S.applySlicerDefaults(two, { store: null, provider: base });
+  const read = (b, tab, t = 'Facts') => [...new Set(S.filteredProvider(base, S.slicersFor(b, tab)).records(t).map((r) => r.W))];
+  eq('opens on the newest value, the year counted before the week', read(card, one), ['2027-S01']);
+  S.setSelection(S.slicerKey(one.blocks[0]), ['2026-S53']);
+  eq('a choice on one page is the choice on the other', read(card, two), ['2026-S53']);
+  eq('lookback adds the values before, never the ones after', read(line, one), ['2026-S51', '2026-S52', '2026-S53']);
+  S.setSelection('Weeks.W', ['2027-S01']);
+  eq('lookback crosses the year end', read(line, one), ['2026-S52', '2026-S53', '2027-S01']);
+  eq('an unrelated table stays whole', S.filteredProvider(base, S.slicersFor(line, one)).records('Other').length, 1);
+  S.clearAll(); S.applySlicerDefaults(one, { store: null, provider: base });
+  eq('never left without a value', S.hasSelection('Weeks.W'), true);
+  eq('without "shared", the choice stays with the block', S.slicerKey({ id: 'z', type: 'slicer', config: { table: 'Weeks', column: 'W' } }), 'z');
+  S.clearAll(); S.resetSlicerDefaults();
+}
+
+console.log('the newest value, by value or by name, among every value');
+{
+  const day = (i) => new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10);
+  const open = (table, col, rows) => {
+    const base = { records: (t) => (t === table ? rows : []), columns: (t) => (t === table ? [col] : []) };
+    const tab = { blocks: [{ id: 'n', type: 'slicer', config: { table, column: col.id, required: true } }] };
+    S.clearAll(); S.resetSlicerDefaults(); S.applySlicerDefaults(tab, { store: null, provider: base });
+    return [...S.getSelection('n')];
+  };
+  eq('a year of daily rows opens on the last day, not on one of the 200 most frequent',
+    open('Daily', { id: 'D', label: 'D', type: 'Date' }, Array.from({ length: 250 }, (_, i) => ({ id: i + 1, D: day(i) }))), ['2026-09-07']);
+  eq('numbers go by value: 1,234 is newer than 999',
+    open('N', { id: 'V', label: 'V', type: 'Numeric', widgetOptions: { numMode: 'decimal' } }, [{ id: 1, V: 1234 }, { id: 2, V: 999 }]), ['1234']);
+  // A reference whose rows were added out of order: row 1 is the newest week, row 2 the oldest.
+  const names = { 1: '2026-S52', 2: '2026-S50', 3: '2026-S51' };
+  const wcol = { id: 'W', label: 'W', type: 'Ref:Weeks', refTable: 'Weeks', refLabels: names };
+  const base = { records: (t) => (t === 'F' ? [1, 2, 3].map((id) => ({ id, W: id })) : []), columns: (t) => (t === 'F' ? [wcol] : []) };
+  const slicer = { id: 'w', type: 'slicer', config: { table: 'F', column: 'W', required: true } };
+  const line = { id: 'line', type: 'chart', config: { table: 'F', lookback: 2 } };
+  const tab = { blocks: [slicer, line] };
+  S.clearAll(); S.resetSlicerDefaults(); S.applySlicerDefaults(tab, { store: null, provider: base });
+  eq('a reference opens on its newest name', [...S.getSelection('w')], ['1']);
+  eq('the values before a reference go by name, not by the order its rows were added',
+    S.filteredProvider(base, S.slicersFor(line, tab)).records('F').map((r) => names[r.W]).sort(), ['2026-S51', '2026-S52']);
+  const order = S.periodOrder({ type: 'Text' });
+  eq('text compares its digits as numbers', ['2026-S10', '2026-S9'].map((label) => ({ label })).sort(order).map((o) => o.label), ['2026-S9', '2026-S10']);
+  S.clearAll(); S.resetSlicerDefaults();
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail === 0 ? 0 : 1);
