@@ -2,6 +2,7 @@
 // and a live preview that updates as you tweak. "Any column" can be used as a category or value.
 
 import { el, clone, debounce, toast, rowLabel, clamp } from '../util.js';
+import { fmtValue, formatPattern, patternPresets, validPattern } from '../number-format.js';
 import { blockCatalogEntry } from './block-catalog.js';
 import { icon, chartIcon } from '../assets/icons.js';
 import { openDrawer, closeDrawer, field, textInput, selectInput, tablePicker, checkboxRow, segmented, subhead, divider, primaryBtn, ghostBtn, iconPickerField, linkTargetField, colorInput, linesInput, pairsInput } from './ui.js';
@@ -15,7 +16,8 @@ import { mountCounters } from '../render/counter.js';
 import { mountAttachmentImages } from '../render/media-mount.js';
 import { mountCountdowns } from '../render/countdown.js';
 import { SYMBOLOGIES } from '../barcode/linear.js';
-import { affectedBlocks, slicerOptions } from '../data/slicer.js';
+import { affectedBlocks, slicerOptions, parseRange, rangeKey, rangeOf } from '../data/slicer.js';
+import { rangeInputs } from '../render/slicer.js';
 import { SPLIT_MAX, SPLIT_DEFAULT } from '../data/split.js';
 import { normalizeGrid, resizeCells, flattenBlocks, GRID_MIN, GRID_MAX } from '../data/grid.js';
 import { DEFAULT_MODULE_MM, MIN_MODULE_MM, MAX_MODULE_MM, DEFAULT_HEIGHT_MM } from '../render/barcode.js';
@@ -244,13 +246,19 @@ function openChartEditor(block, ctx) {
     const type = wb.config.chartType;
     const box = el('div');
     if (CARTESIAN.has(type) || type === 'funnel') {
-      box.append(checkboxRow(tr('Show values'), wb.config.showValues, (v) => { wb.config.showValues = v; refreshPreview(); }));
+      // A funnel writes its figures in full already, so only the other charts get the choice.
+      const fullRow = CARTESIAN.has(type) ? checkboxRow(tr('Show full numbers, not shortened'), !!wb.config.fullValues, (v) => { if (v) wb.config.fullValues = true; else delete wb.config.fullValues; refreshPreview(); }) : null;
+      if (fullRow) { fullRow.style.marginLeft = '24px'; if (!wb.config.showValues) fullRow.style.display = 'none'; }
+      box.append(checkboxRow(tr('Show values'), wb.config.showValues, (v) => { wb.config.showValues = v; if (fullRow) fullRow.style.display = v ? '' : 'none'; refreshPreview(); }));
+      if (fullRow) box.append(fullRow);
     }
     if (CARTESIAN.has(type)) {
       box.append(checkboxRow(tr('Stack series'), wb.config.stacked, (v) => { wb.config.stacked = v; refreshPreview(); }));
       if (type === 'line' || type === 'area') box.append(checkboxRow(tr('Smooth curve'), wb.config.smooth !== false, (v) => { wb.config.smooth = v; refreshPreview(); }));
 
     }
+    // A scatter has a column on each axis, and one pattern cannot suit both.
+    if (type !== 'scatter') box.append(numberFormatField(wb, refreshPreview));
     if (type !== 'scatter' && type !== 'gauge' && (wb.config.dims || []).length) {
       const columns = provider.columns(wb.config.table);
       box.append(groupOrderFields(wb, columns, wb.config.dims[0], () => { rebuild(); refreshPreview(); }, refreshPreview));
@@ -435,6 +443,15 @@ function openStatEditor(block, ctx) {
     );
   }
 
+  // These shape the automatic format; a pattern says all of it already.
+  const oldFormat = el('div');
+  const drawOldFormat = () => oldFormat.replaceChildren(...(validPattern(wb.config.numberFormat) ? [] : [
+    checkboxRow(tr('Compact (1.2K, 3.4M)'), wb.config.format?.compact, (v) => { wb.config.format = { ...wb.config.format, compact: v }; refreshPreview(); }),
+    field(tr('Currency symbol'), textInput(wb.config.format?.currency || '', (v) => { wb.config.format = { ...wb.config.format, currency: v }; refreshPreview(); }, { placeholder: 'e.g. $' })),
+    field(tr('Unit after the number'), textInput(wb.config.format?.suffix || '', (v) => { wb.config.format = { ...wb.config.format, suffix: v }; refreshPreview(); }, { placeholder: tr('e.g. kg') })),
+  ]));
+  drawOldFormat();
+
   const body = [
     field(tr('Label'), textInput(wb.config.label || '', (v) => { wb.config.label = v; refreshPreview(); }, { placeholder: tr('e.g. Total samples') })),
     field(tr('Data table'), tablePicker(provider, wb.config.table,
@@ -442,10 +459,9 @@ function openStatEditor(block, ctx) {
     editDataRow(() => wb.config.table, ctx, () => openStatEditor(block, ctx)),
     dynHost,
     subhead(tr('Icon')), iconPickerField(ctx.site || {}, wb.config, refreshPreview),
-    subhead(tr('Number format')),
-    checkboxRow(tr('Compact (1.2K, 3.4M)'), wb.config.format?.compact, (v) => { wb.config.format = { ...wb.config.format, compact: v }; refreshPreview(); }),
-    field(tr('Currency symbol'), textInput(wb.config.format?.currency || '', (v) => { wb.config.format = { ...wb.config.format, currency: v }; refreshPreview(); }, { placeholder: 'e.g. $' })),
-    field(tr('Unit after the number'), textInput(wb.config.format?.suffix || '', (v) => { wb.config.format = { ...wb.config.format, suffix: v }; refreshPreview(); }, { placeholder: tr('e.g. kg') })),
+    divider(),
+    numberFormatField(wb, () => { drawOldFormat(); refreshPreview(); }),
+    oldFormat,
     widthField(wb, ctx, 3),
     subhead(tr('Live preview')), previewHost,
   ];
@@ -453,6 +469,37 @@ function openStatEditor(block, ctx) {
   const footer = [ghostBtn(tr('Cancel'), () => closeDrawer()), primaryBtn(tr('Apply'), 'check', () => { ctx.onApply(wb); closeDrawer(); })];
   openEditor(block.__isNew ? tr('Add stat') : tr('Edit stat'), body, footer, wb, ctx, refreshPreview);
   refreshPreview();
+}
+
+// ---------------- Number format ----------------
+// A block's own way to write its numbers (config.numberFormat): a ready-made pattern, or one typed.
+function numberFormatField(wb, onChange) {
+  const presets = patternPresets();
+  const names = { percent: tr('Percent'), whole: tr('Whole number'), decimals: tr('Two decimals'), currency: tr('Currency'), thousands: tr('Thousands'), millions: tr('Millions') };
+  const samples = { percent: 0.257, whole: 1234.5, decimals: 1234.5, currency: 1234.5, thousands: 12345, millions: 1234567 };
+  const own = el('div');
+  const set = (v) => { if (v.trim()) wb.config.numberFormat = v; else delete wb.config.numberFormat; onChange(); };
+  const drawOwn = () => {
+    const note = el('div', { class: 'ap-muted', style: { fontSize: '12px', marginBottom: '14px' }, role: 'status' });
+    const say = () => {
+      const f = wb.config.numberFormat;
+      note.textContent = !f ? '' : validPattern(f)
+        ? [0.257, 1234.5, -1234567].map((n) => `${fmtValue(n)} → ${formatPattern(n, f)}`).join('  ·  ')
+        : tr('This pattern cannot be read, so the automatic format is used. Decimals take a point, as in 0.00.');
+    };
+    own.replaceChildren(field(tr('Pattern'), textInput(wb.config.numberFormat || '', (v) => { set(v); say(); }, { placeholder: '#,##0.00 "kg"' }),
+      tr('0 is a digit always shown, # one shown when needed. A comma between digits groups thousands, one after them divides by 1,000, and % multiplies by 100. Text goes in quotes. Write it with a point for decimals: your own separators are used on the page.')), note);
+    say();
+  };
+  const known = Object.keys(presets).find((k) => presets[k] === wb.config.numberFormat);
+  const pick = selectInput([{ value: '', label: tr('Automatic') },
+    ...Object.keys(presets).map((k) => ({ value: k, label: `${names[k]} · ${formatPattern(samples[k], presets[k])}` })),
+    { value: 'own', label: tr('Custom pattern') }], known || (wb.config.numberFormat ? 'own' : ''), (v) => {
+    if (v === 'own') { drawOwn(); return; }
+    own.replaceChildren(); set(presets[v] || '');
+  });
+  if (wb.config.numberFormat && !known) drawOwn();
+  return el('div', {}, [field(tr('Number format'), pick, tr('Automatic follows the column: one shown as a percentage in Grist reads as one here.')), own]);
 }
 
 // ---------------- Text editor ----------------
@@ -596,6 +643,7 @@ function openMapEditor(block, ctx) {
           tr('Matched as text, ignoring case and leading zeros: 1 matches "01".')),
         field(tr('Value column (optional)'), selectInput(optional(tr('— count rows —')), wb.config.valueColumn || '', (v) => { wb.config.valueColumn = v || null; refreshPreview(); })),
         field(tr('Combine rows of one area with'), selectInput(AGGREGATIONS.map((a) => ({ value: a.id, label: a.label })), wb.config.agg || 'sum', (v) => { wb.config.agg = v; refreshPreview(); })),
+        numberFormatField(wb, refreshPreview),
         field(tr('Colors'), segmented([{ value: 'steps', label: tr('Steps') }, { value: 'gradient', label: tr('Gradient') }],
           wb.config.scale === 'gradient' ? 'gradient' : 'steps', (v) => { wb.config.scale = v; buildDyn(); refreshPreview(); }),
           tr('Steps groups areas into a few shades with as many areas in each. Gradient shades each area by where its value sits between the lowest and the highest.')),
@@ -1339,7 +1387,7 @@ function openSlicerEditor(block, ctx) {
     const cols = (ctx.provider.columns(wb.config.table) || []).map((c) => ({ value: c.id, label: c.label || c.id }));
     return selectInput([{ value: '', label: tr('Choose a column…') }, ...cols], wb.config.column || '', (v) => {
       followColumn(columnName(wb.config.table, wb.config.column), columnName(wb.config.table, v));
-      wb.config.column = v; delete wb.config.defaults; drawDefaults(); refreshPreview();
+      wb.config.column = v; delete wb.config.defaults; drawChoices(); drawDefaults(); refreshPreview();
     });
   };
   const columnHost = el('div', {}, [columnField()]);
@@ -1348,9 +1396,19 @@ function openSlicerEditor(block, ctx) {
   // review and wrong for the daily page, which should open already narrowed to this year's
   // cohort. The author ticks the choices here; the reader can still widen or clear them.
   const defaultsHost = el('div');
+  const column = () => (ctx.provider.columns(wb.config.table) || []).find((c) => c.id === wb.config.column) || null;
   const drawDefaults = () => {
     defaultsHost.replaceChildren();
     if (!wb.config.table || !wb.config.column) return;
+    if (wb.config.range) {
+      const inputs = rangeInputs(parseRange(wb.config.defaults?.[0]), (from, to) => {
+        const k = rangeKey(from, to);
+        if (k) wb.config.defaults = [k]; else delete wb.config.defaults;
+        refreshPreview();
+      }, { col: column(), label: tr('Start with this range') });
+      defaultsHost.append(field(tr('Start with this range'), inputs, tr('Both ends are included. Leave one empty for no limit on that side. Readers can change or clear them.')));
+      return;
+    }
     const picked = new Set((wb.config.defaults || []).map(String));
     // A default the data no longer has (last year's cohort) is still listed, so it can be unticked.
     const options = slicerOptions(ctx.provider.baseProvider || ctx.provider, wb.config.table, wb.config.column, { limit: 60, keep: picked });
@@ -1370,7 +1428,33 @@ function openSlicerEditor(block, ctx) {
         + (gone ? ' ' + trn('One of them is not in the data now (dashed), so it matches no rows.', '{count} of them are not in the data now (dashed), so they match no rows.', gone) : '')
       : tr('Nothing picked: the page opens showing every row.')));
   };
-  drawDefaults();
+  // How the reader picks: from the column's values or, on a date or number column, with two ends.
+  const choicesHost = el('div');
+  const drawChoices = () => {
+    const ends = rangeOf(column());
+    const isDate = ends?.type === 'date';
+    if (!ends) delete wb.config.range;
+    choicesHost.replaceChildren(...[
+      ends ? field(tr('Filter by'), segmented([{ value: 'values', label: tr('Values in the column') }, { value: 'range', label: isDate ? tr('Start and end date') : tr('Minimum and maximum') }],
+        wb.config.range ? 'range' : 'values', (v) => {
+          if (v === 'range') { wb.config.range = true; delete wb.config.required; } else delete wb.config.range;
+          delete wb.config.defaults; drawChoices(); drawDefaults(); refreshPreview();
+        })) : null,
+      ...(wb.config.range ? [
+        checkboxRow(tr('Show how many rows are in the range'), wb.config.showCounts !== false, (v) => { wb.config.showCounts = v; refreshPreview(); }),
+      ] : [
+        twoUp(
+          field(tr('Show as'), segmented([{ value: 'auto', label: tr('Auto') }, { value: 'chips', label: tr('Chips') }, { value: 'dropdown', label: tr('Menu') }],
+            wb.config.style || 'auto', (v) => { wb.config.style = v; refreshPreview(); }), tr('Auto uses chips up to twelve choices, then a menu.')),
+          field(tr('Selection'), segmented([{ value: 'multi', label: tr('Several') }, { value: 'single', label: tr('One') }],
+            wb.config.multi === false ? 'single' : 'multi', (v) => { wb.config.multi = v !== 'single'; refreshPreview(); })),
+        ),
+        checkboxRow(tr('Show how many rows each choice has'), wb.config.showCounts !== false, (v) => { wb.config.showCounts = v; refreshPreview(); }),
+        checkboxRow(tr('Always keep one value'), !!wb.config.required, (v) => { if (v) wb.config.required = true; else delete wb.config.required; refreshPreview(); }),
+      ]),
+    ].filter(Boolean));
+  };
+  drawChoices(); drawDefaults();
 
   const targetsHost = el('div', { class: 'ap-slicer-targets' });
   const drawTargets = () => {
@@ -1396,18 +1480,11 @@ function openSlicerEditor(block, ctx) {
       followColumn(columnName(wb.config.table, wb.config.column), '');
       wb.config.table = v; wb.config.column = ''; delete wb.config.defaults;
       columnHost.replaceChildren(columnField());
-      drawDefaults(); refreshPreview();
+      drawChoices(); drawDefaults(); refreshPreview();
     })),
     field(tr('Column'), columnHost, tr('The values in this column become the choices. A Choice, Reference or Text column works best.')),
     field(tr('Label (optional)'), labelInput),
-    twoUp(
-      field(tr('Show as'), segmented([{ value: 'auto', label: tr('Auto') }, { value: 'chips', label: tr('Chips') }, { value: 'dropdown', label: tr('Menu') }],
-        wb.config.style || 'auto', (v) => { wb.config.style = v; refreshPreview(); }), tr('Auto uses chips up to twelve choices, then a menu.')),
-      field(tr('Selection'), segmented([{ value: 'multi', label: tr('Several') }, { value: 'single', label: tr('One') }],
-        wb.config.multi === false ? 'single' : 'multi', (v) => { wb.config.multi = v !== 'single'; refreshPreview(); })),
-    ),
-    checkboxRow(tr('Show how many rows each choice has'), wb.config.showCounts !== false, (v) => { wb.config.showCounts = v; refreshPreview(); }),
-    checkboxRow(tr('Always keep one value'), !!wb.config.required, (v) => { if (v) wb.config.required = true; else delete wb.config.required; refreshPreview(); }),
+    choicesHost,
     checkboxRow(tr('Same choice on every page with this slicer'), !!wb.config.shared, (v) => { if (v) wb.config.shared = true; else delete wb.config.shared; refreshPreview(); }),
     subhead(tr('When the page opens')),
     defaultsHost,

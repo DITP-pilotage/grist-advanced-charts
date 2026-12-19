@@ -56,16 +56,63 @@ export function toggleValue(blockId, value, { multi = true } = {}) {
   setSelection(blockId, next);
 }
 export function clearSelection(blockId) { selections.delete(blockId); }
+
+// ---- a range ----------------------------------------------------------------------------------
+//
+// A slicer on a date or number column can ask for two ends instead of listing every value (config.range). Its
+// choice is one value, "from..to", either side empty for no limit. Being an ordinary value, the
+// defaults, the reader's remembered choice and the choice shared between pages carry it unchanged.
+// Dates arrive here as YYYY-MM-DD, a Date & time column in its own zone (grist/dates.js), so they
+// compare as text and both ends are included whole. Anything else compares as a number.
+
+const isDay = (s) => /^\d{4}-\d\d-\d\d$/.test(s);
+export const rangeKey = (from, to) => (from || to ? `${from || ''}..${to || ''}` : '');
+export function parseRange(value) {
+  // An end that is neither a day nor a number (a design edited by hand) is no limit, not "no rows".
+  const [from, to] = String(value ?? '').split('..').map((v) => (isDay(v) || Number.isFinite(Number(v)) ? v : ''));
+  return { from: from || '', to: to || '' };
+}
+export function getRange(blockId) { return parseRange([...getSelection(blockId)][0]); }
+export function setRange(blockId, from, to) {
+  const k = rangeKey(from, to);
+  setSelection(blockId, k ? [k] : []);
+}
+/**
+ * How a column is asked for its two ends: null when it has no order to speak of. A percent column
+ * holds 0.25 and shows 25%, so its ends are typed as 25.
+ */
+export function rangeOf(col) {
+  const type = String(col?.type || '');
+  if (/^Date/i.test(type)) return { type: 'date', scale: 1 };
+  if (/^(Numeric|Int|Currency)/i.test(type)) return { type: 'number', scale: col.widgetOptions?.numMode === 'percent' ? 100 : 1 };
+  return null;
+}
+const inRange = (values) => {
+  const { from, to } = parseRange([...values][0]);
+  if (!from && !to) return () => true;
+  if (isDay(from || to)) return (cell) => {
+    const day = String(cell ?? '').slice(0, 10);
+    return isDay(day) && (!from || day >= from) && (!to || day <= to);
+  };
+  return (cell) => {
+    const n = typeof cell === 'number' || (typeof cell === 'string' && cell.trim()) ? Number(cell) : NaN;
+    return Number.isFinite(n) && (!from || n >= Number(from)) && (!to || n <= Number(to));
+  };
+};
 export function clearAll() { selections.clear(); }
 
 /**
  * The name a slicer's choice is kept under: its own id, or its table and column when the author
  * ticked "Same choice on every page" (config.shared). Two such slicers on two pages are one choice
  * shown twice, without sharing a block id, which the editor and the printout rely on.
+ * A range is kept apart from a list of values, and by column: a remembered choice of dates must not
+ * come back on the number column the author has since picked.
  */
 export function slicerKey(block) {
   const c = block?.config || {};
-  return c.shared && c.table && c.column ? `${c.table}.${c.column}` : block?.id;
+  const name = `${c.table}.${c.column}`;
+  const own = c.shared && c.table && c.column ? name : block?.id;
+  return c.range ? `${own}:range:${name}` : own;
 }
 const inOrder = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true });
 
@@ -76,7 +123,8 @@ const inOrder = (a, b) => String(a).localeCompare(String(b), undefined, { numeri
  * reference goes by the name it shows, not by the order its rows were added in.
  */
 export function periodOrder(col) {
-  const byValue = /^(Numeric|Int|Currency)/i.test(String(col?.type || ''));
+  // Yes/no too: as words, German "Ja" would sort before "Nein" where English "No" comes first.
+  const byValue = /^(Numeric|Int|Currency|Bool)/i.test(String(col?.type || ''));
   return (a, b) => {
     if (byValue) {
       const x = Number(a.value), y = Number(b.value);
@@ -197,7 +245,7 @@ export function resolveFilter(slicer, targetTable, targetCols, base) {
   const { table, column, values } = slicer;
   if (!table || !column || !values?.size || !targetTable) return null;
   const cols = targetCols || [];
-  const want = matcher(slicer.lookback > 1 ? withPrevious(values, slicer.lookback, targetTable, cols, slicer, base) : values);
+  const want = slicer.range ? inRange(values) : matcher(slicer.lookback > 1 ? withPrevious(values, slicer.lookback, targetTable, cols, slicer, base) : values);
 
   // 1. Same table.
   if (targetTable === table) return (row) => want(row[column]);
@@ -241,6 +289,7 @@ export function slicersFor(block, tab) {
     .filter((b) => b.type === 'slicer' && b.id !== block.id && block.type !== 'slicer' && hasSelection(slicerKey(b)))
     .filter((b) => !Array.isArray(b.config?.targets) || b.config.targets.includes(block.id))
     .map((b) => ({ id: b.id, table: b.config.table, column: b.config.column, values: getSelection(slicerKey(b)),
+      ...(b.config.range ? { range: true } : {}),
       ...(b.config.required && block.config?.lookback > 1 ? { lookback: Number(block.config.lookback) } : {}) }));
 }
 

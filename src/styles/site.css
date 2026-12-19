@@ -138,6 +138,20 @@
 [data-ap-chart-type="hidden"] .ap-chartcard__type { display: none; }
 .ap-chartcard__title { font-size: var(--ap-fs-md); font-weight: 700; }
 .ap-chartcard__sub { font-size: var(--ap-fs-xs); color: var(--ap-text-mute); }
+.ap-chartcard__tools { position: relative; display: flex; align-items: center; gap: 6px; flex: none; }
+/* Quiet until the pointer is on the card, always there on a touch screen. */
+.ap-chartcard__save { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--ap-text-mute); cursor: pointer; opacity: 0; }
+.ap-chartcard__save svg { width: 16px; height: 16px; }
+.ap-block:hover .ap-chartcard__save, .ap-chartcard__save:focus-visible { opacity: 1; }
+/* Without the label the button would sit under the block's "+" at the top right. */
+[data-ap-chart-type="hidden"] .ap-chartcard__save { margin-right: 26px; }
+.ap-chartcard__save:hover { background: var(--ap-bg-soft); color: var(--ap-text); }
+.ap-chartcard__save:focus-visible { outline: 2px solid var(--ap-primary); outline-offset: 1px; }
+@media (hover: none) { .ap-chartcard__save { opacity: 1; } }
+/* With a mouse it takes no room: it floats beside the label, so titles keep their width. */
+@media (hover: hover) { .ap-chartcard__save { position: absolute; right: calc(100% + 6px); top: 50%; translate: 0 -50%; background: var(--ap-surface); } }
+.is-editing .ap-chartcard__save, .ap-sheet .ap-chartcard__save { display: none; }
 .ap-chart { width: 100%; min-height: 280px; flex: 1; }
 .ap-block[data-span="3"] .ap-chart, .ap-block[data-span="4"] .ap-chart { min-height: 220px; }
 
@@ -535,7 +549,7 @@
   .ap-header, .ap-footer, .ap-nav, .ap-burger, .ap-header__actions,
   .ap-drawer, .ap-modal, .ap-toast, .ap-editbar, .ap-edit-tag, .ap-addblock,
   .ap-block__tools, .ap-slider__btn, .ap-slider__dots,
-  .ap-livetable__search, .ap-livetable__pager, .ap-calendar__nav { display: none !important; }
+  .ap-livetable__search, .ap-livetable__pager, .ap-calendar__nav, .ap-chartcard__save { display: none !important; }
 
   /* Hidden tabs stay hidden — printing the visible page, not all six of them. */
   .ap-tabpanel[hidden] { display: none !important; }
@@ -1114,6 +1128,13 @@
 .ap-slicer__clear:focus-visible { outline: 2px solid var(--ap-primary); outline-offset: 2px; }
 .ap-slicer__select { width: 100%; padding: 6px 8px; border: 1px solid var(--ap-border); border-radius: 8px;
   background: var(--ap-bg); color: var(--ap-text); font: inherit; font-size: 13px; flex: 1 1 220px; }
+.ap-slicer__range { display: flex; flex-wrap: wrap; gap: 8px 18px; flex: 1 1 auto; min-width: 0; }
+.ap-slicer__range label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ap-text-mute); }
+.ap-slicer__end { padding: 7px 10px; border: 1px solid var(--ap-border); border-radius: 8px;
+  background: var(--ap-bg); color: var(--ap-text); font: inherit; font-size: 13px; }
+[data-mode="dark"] .ap-slicer__end { color-scheme: dark; }   /* or its calendar button is black on black */
+.ap-slicer__end:focus-visible { outline: 2px solid var(--ap-primary); outline-offset: 2px; }
+.ap-slicer__end[type=number] { width: 9em; }
 .ap-slicer__hint { flex-basis: 100%; font-size: 12px; color: var(--ap-text-mute); }
 .ap-slicer .ap-qr__empty { flex-basis: 100%; }
 .ap-slicer-targets { display: flex; flex-direction: column; gap: 0; margin: 4px 0 8px; }
