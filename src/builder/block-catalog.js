@@ -133,7 +133,12 @@ export const BLOCK_CATALOG = [
     desc: tr('Side-by-side plans with features & a CTA'),
     info: tr('Side-by-side plan cards, each with a price, a list of features and its own call-to-action button — optionally highlight one as the recommended plan.'),
   },
-  // Fork: no 'embed' (HTML/CSS/JS) entry, the block is off (see renderEmbedOff in render/blocks.js).
+  // Fork: shown greyed out, the block is off (see renderEmbedOff in render/blocks.js).
+  {
+    type: 'embed', category: 'advanced', icon: 'code', title: tr('HTML/CSS/JS'), disabled: true,
+    desc: tr('Disabled on this version'),
+    info: tr('The HTML/CSS/JS block is disabled on this version. Use a Widget block instead.'),
+  },
   {
     type: 'widget', category: 'advanced', icon: 'widget', title: tr('Widget'),
     desc: tr('Another custom widget, by URL, inside this page'),

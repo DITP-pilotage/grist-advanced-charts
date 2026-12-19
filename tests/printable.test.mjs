@@ -11,8 +11,8 @@ const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log('  FAIL
 
 const types = BLOCK_CATALOG.map((b) => b.type);
 const out = types.filter((t) => !isPrintable({ type: t }));
-ok(out.sort().join() === 'widget', `the widget frame is the only unprintable block (got ${out.join()})`);
-ok(types.filter((t) => isPrintable({ type: t })).length === types.length - 1, 'every other catalog type prints');
+ok(out.sort().join() === 'embed,widget', `exactly the two frame blocks are unprintable (got ${out.join()})`);
+ok(types.filter((t) => isPrintable({ type: t })).length === types.length - 2, 'every other catalog type prints');
 ok(!isPrintable(null) && !isPrintable(undefined), 'nothing is not printable');
 ok(unprintableReason({ type: 'chart' }) === null, 'a printable block has no reason');
 ok(/frame/.test(unprintableReason({ type: 'widget' })) && /frame/.test(unprintableReason({ type: 'embed' })), 'the reasons name the frame');

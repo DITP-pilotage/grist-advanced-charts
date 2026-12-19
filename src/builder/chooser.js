@@ -110,7 +110,7 @@ export function openBlockChooser({ onPick, onGuided, onTemplates, onLayout, excl
   function tile(b) {
     const btn = el('button', {
       class: 'ap-eltile' + (b.star ? ' is-starred' : ''), title: b.star ? tr('{title} — a good place to start', { title: b.title }) : b.title,
-      onClick: () => onPick(b.type),
+      disabled: !!b.disabled, onClick: () => onPick(b.type),
     }, [
       // A star on the handful of blocks most pages are actually built from, so a newcomer facing
       // twenty-four tiles has an obvious entry point. `title` carries the same cue for screen

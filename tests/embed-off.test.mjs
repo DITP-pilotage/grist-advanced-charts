@@ -12,7 +12,7 @@ const { DEFAULT_SITE } = await src('data/default-site.js');
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log('  FAIL ' + msg); } };
 
-ok(!BLOCK_CATALOG.some((b) => b.type === 'embed'), 'the chooser does not offer it');
+ok(BLOCK_CATALOG.find((b) => b.type === 'embed')?.disabled === true, 'the chooser shows it greyed out');
 ok(!JSON.stringify(DEFAULT_SITE).includes('"type":"embed"'), 'the demo has none');
 for (const t of TEMPLATES) ok(!JSON.stringify(t).includes('"type":"embed"'), `template ${t.id} has none`);
 const blocks = readFileSync(join(ROOT, 'src/render/blocks.js'), 'utf8');

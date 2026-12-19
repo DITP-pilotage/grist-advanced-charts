@@ -12,7 +12,7 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 | Risque | Protection |
 |---|---|
 | Un éditeur du document écrit du HTML malveillant dans un bloc Texte | Nettoyage à l'affichage (`src/security/sanitize.js`, upstream) |
-| Un éditeur écrit du code dans un bloc HTML/CSS/JS, par exemple pour envoyer une table vers un autre site | **Fork** : bloc désactivé. Il n'est plus proposé et son code ne s'exécute plus, même écrit directement dans la configuration (`renderEmbedOff` dans `src/render/blocks.js`). Test : `tests/embed-off.test.mjs` |
+| Un éditeur écrit du code dans un bloc HTML/CSS/JS, par exemple pour envoyer une table vers un autre site | **Fork** : bloc désactivé. Il est grisé dans le menu d'ajout et son code ne s'exécute plus, même écrit directement dans la configuration (`renderEmbedOff` dans `src/render/blocks.js`). Test : `tests/embed-off.test.mjs` |
 | Un éditeur ajoute un bloc Widget pour écrire dans le document ou lire des tables qui lui sont interdites, via les droits du lecteur | **Fork** : relais en lecture seule (`NESTED_ALLOWED` dans `src/grist/widget-host.js`). Seules la table du bloc et les mouvements de curseur passent ; le reste est refusé (`AP_BLOCKED`). Tests : `tests/widget-host.test.mjs` |
 | Fuite de l'IP et des zones consultées vers OpenStreetMap / OpenTopoMap | **Fork** : tuiles de la Géoplateforme IGN |
 | Un widget imbriqué servi depuis la même origine (tous les dépôts Pages de l'org partagent `ditp-pilotage.github.io`) lit `window.parent.grist` et contourne le relais | **Fork** : `allow-same-origin` est retiré pour ces frames, qui tournent en origine opaque (`sandboxFor` dans `src/render/widget.js`) |

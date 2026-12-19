@@ -27,8 +27,8 @@ widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitH
   dashboards existants.
 
 ### Sécurité : bloc HTML/CSS/JS désactivé
-Avec l'accès Grist, le code de ce bloc pouvait envoyer sa table vers n'importe quel site. Il n'est plus
-proposé, et un bloc déjà présent affiche un message à la place de son contenu. Son code reste dans la
+Avec l'accès Grist, le code de ce bloc pouvait envoyer sa table vers n'importe quel site. Il est grisé
+dans le menu d'ajout, et un bloc déjà présent affiche un message à la place de son contenu. Son code reste dans la
 configuration. Pour un besoin sur mesure, utiliser un bloc *Widget*.
 
 ### Sécurité : widgets imbriqués en lecture seule
@@ -128,7 +128,7 @@ The full editor runs in a plain browser tab against bundled sample data — noth
 | Data & Metrics | Stat card (KPI + trend + sparkline) · Chart (11 types via Apache ECharts, values short or in full, your own number format, save as a sharp image) · Breakdown · Map (Leaflet, clustering, optionally a column's value on each point) · Progress bar · Data table (search/sort/paging/highlight ranges) · Invoice (a row rendered as a printable document) · Calendar (drag to reschedule, writes back to Grist) · Slicer (chips, a menu, or two ends of a date or number range, narrowing every block on the page; can open already picked) |
 | Content | Text · Image (upload or Grist attachment) · Counter · Testimonials · Accordion · Timeline · Pricing table |
 | Basic | Button · Icon (509-icon library) · Spacer · Divider · Countdown timer · QR code (generated locally) · Barcode (Code 128, EAN-13, EAN-8, UPC-A) · Grid (a section of cells, each holding a block) |
-| Advanced | Widget (another Grist custom widget, nested inside the page) |
+| Advanced | HTML/CSS/JS embed (disabled in this fork) · Widget (another Grist custom widget, nested inside the page) |
 
 **10 starter templates** install a complete multi-page dashboard plus sample tables, each table
 either created with sample data or mapped onto one of your own (read-only, with column matching):
