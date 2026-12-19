@@ -7,7 +7,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 globalThis.document = { getElementById: () => null, documentElement: {} };
 globalThis.window = {};
 globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
-const { buildOption } = await import(pathToFileURL(resolve(ROOT, 'src/charts/echarts-adapter.js')).href);
+const { buildOption, imageName } = await import(pathToFileURL(resolve(ROOT, 'src/charts/echarts-adapter.js')).href);
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log(`  FAIL ${name}`); } };
@@ -38,6 +38,59 @@ ok('funnel: value before the rate', /^Paid\n50 · 25\s?%$/.test(said(shown, 1)))
 ok('funnel: values replace the legend, in a readable colour', !shown.legend.show && shown.series[0].label.color !== '#fff');
 ok('funnel by category: value, no rate', /^North\n1.?500$/.test(said(opt({ chartType: 'funnel', showValues: true }), 0)));
 ok('funnel: widths follow the figures', shown.series[0].minSize === 4 && plain.series[0].minSize === 4);
+
+// Full numbers, the theme's font and the file name of the picture (3.16.0).
+const money = [{ id: 'S', label: 'Sales', type: 'Numeric', widgetOptions: { numMode: 'currency', currency: 'EUR' } }];
+const big = [{ R: 'North', S: 90314.25 }, { R: 'South', S: 800 }];
+const made = (config, { columns = [], width = 900, data = big } = {}) =>
+  buildOption({ id: 'c', type: 'chart', config: { dims: ['R'], measures: ['S'], agg: 'sum', chartType: 'column', showValues: true, ...config } }, { rows: data, columns, width });
+const word = (o, i = 0) => o.series[0].label.formatter({ value: o.series[0].data[i], seriesIndex: 0, dataIndex: i });
+ok('short by default', word(made({})) === '90.31K');
+// The locale decides which sign groups and which marks the decimals.
+ok('full: every digit, grouped', /^90[.,]314[.,]25$/.test(word(made({ fullValues: true }))));
+ok('full: the column writes it', /^€\s?90[.,]314[.,]25$/.test(word(made({ fullValues: true }, { columns: money }))));
+ok('full: a count is a plain count, not money', word(made({ fullValues: true, agg: 'count' }, { columns: money })) === '1');
+ok('full: an average of whole numbers stops at two decimals',
+  word(made({ fullValues: true, agg: 'avg' }, { columns: [{ id: 'S', label: 'S', type: 'Int' }], data: [{ R: 'A', S: 1 }, { R: 'A', S: 2 }, { R: 'A', S: 2 }] })).replace(',', '.') === '1.67');
+const three = { columns: [{ id: 'S', label: 'S', type: 'Numeric', widgetOptions: { numMode: 'decimal', decimals: 3, maxDecimals: 3 } }], data: [{ R: 'A', S: 1.23456 }] };
+ok('full: three decimals stay three', word(made({ fullValues: true }, three)).replace(',', '.') === '1.235');
+ok('full: flat on a wide chart', !made({ fullValues: true }).series[0].label.rotate && made({ fullValues: true }).grid.top === 16);
+const narrow = made({ fullValues: true }, { width: 150 });
+ok('full: upright on a narrow chart, with room above', narrow.series[0].label.rotate === 90 && narrow.series[0].label.align === 'left' && narrow.grid.top > 16 + 40);
+ok('full: overlapping values are left out, short ones as before', narrow.series[0].labelLayout?.hideOverlap === true && made({}).series[0].labelLayout === undefined);
+ok('full: a horizontal bar gets the room it needs', made({ chartType: 'bar', fullValues: true }, { columns: money }).grid.right > 48);
+ok('full numbers need "Show values"', !made({ showValues: false, fullValues: true }).series[0].label);
+globalThis.getComputedStyle = () => ({ getPropertyValue: (n) => (n === '--ap-font-body' ? 'Georgia, serif' : '') });
+ok('chart text takes the body font of the font pairing', made({}).textStyle.fontFamily === 'Georgia, serif' && funnel({}).textStyle.fontFamily === 'Georgia, serif');
+globalThis.getComputedStyle = () => ({ getPropertyValue: () => '' });
+ok('picture: named after the card', imageName('Revenue by category') === 'Revenue by category.png');
+ok('picture: characters a file cannot have are dropped', imageName('Q1/Q2: a*b?') === 'Q1 Q2 a b.png' && imageName('') === 'chart.png');
+
+// Cell text and column labels come from a shared document. A tooltip built here as HTML must show
+// them as text, never run them (3.17.0).
+{
+  const evil = '<img src=x onerror=alert(1)>';
+  const tip = (config, data, columns, p) => buildOption({ id: 't', type: 'chart', config: { agg: 'sum', ...config } }, { rows: data, columns }).tooltip.formatter(p);
+  const safe = (html) => !html.includes('<img') && html.includes('&lt;img');
+  const byName = { dims: ['R'], measures: ['S'] }, one = [{ R: evil, S: 1 }];
+  for (const chartType of ['pie', 'doughnut', 'funnel']) {
+    ok(chartType + ' tooltip: a cell value is text', safe(tip({ chartType, ...byName }, one, [], { name: evil, value: 1, percent: 100, dataIndex: 0 })));
+  }
+  const stages = tip({ chartType: 'funnel', dims: [], measures: ['A', 'B'] }, [{ A: 2, B: 1 }],
+    [{ id: 'A', label: evil + 'a' }, { id: 'B', label: evil + 'b' }], { name: evil + 'b', value: 1, dataIndex: 1 });
+  ok('staged funnel tooltip: every stage name is text', safe(stages) && stages.split('&lt;img').length === 4);
+  ok('scatter tooltip: a group name is text', safe(tip({ chartType: 'scatter', dims: ['R'], measures: ['S', 'S'] }, one, [], { seriesName: evil, value: [1, 2] })));
+  // Saved settings are shared too: a pattern is not applied to scatter, and column ids are escaped.
+  ok('scatter tooltip: a saved pattern adds no HTML', !tip({ chartType: 'scatter', dims: ['R'], measures: ['S', 'S'], numberFormat: `"${evil}"0` }, one, [], { seriesName: 'a', value: [1, 2] }).includes('<img'));
+  ok('scatter tooltip: a column id is text', safe(tip({ chartType: 'scatter', dims: ['R'], measures: [evil, evil] }, one, [], { seriesName: 'a', value: [1, 2] })));
+}
+
+// A pattern that can't be read changes nothing: full numbers stay full.
+{
+  const label = (config) => buildOption({ id: 'n', type: 'chart', config: { chartType: 'column', dims: ['R'], measures: ['S'], agg: 'sum', showValues: true, fullValues: true, ...config } },
+    { rows: [{ R: 'North', S: 90314 }], columns: [{ id: 'S', type: 'Numeric' }] }).series[0].label.formatter({ value: 90314, dataIndex: 0, seriesIndex: 0 });
+  ok('an unreadable pattern leaves the values as they were', label({ numberFormat: '[Red]0' }) === label({}) && !/K/i.test(label({})));
+}
 
 console.log(`chart-values: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

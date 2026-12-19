@@ -54,6 +54,7 @@ export function stdev(nums) {
   return Math.sqrt(nums.reduce((a, b) => a + (b - mean) ** 2, 0) / (nums.length - 1));
 }
 
+const unnoised = (n) => (n == null ? null : Math.round((Number(n) || 0) * 1e10) / 1e10);
 const keyOf = (v) => (v == null || v === '' ? '—' : String(v));
 
 /**
@@ -156,7 +157,9 @@ export function shapeGroups(categories, series, { mode = 'auto', custom = [], ch
  * Returns: { categories:[...], series:[{name, data:[...]}], total }
  */
 export function groupAggregate(rows, opts) {
-  const { dims = [], measures = [], agg = 'sum', sortByValue = false, limit = 0, cols = null } = opts;
+  const { dims = [], measures = [], agg = 'sum', sortByValue = false, limit = 0, cols = null, precise = false } = opts;
+  // Two decimals is what a chart draws with. Full numbers keep the column's own, less float noise.
+  const rnd = precise ? unnoised : round;
   const catDim = dims[0];
   const seriesDim = dims[1];
   const catKey = keyerFor(cols, catDim);
@@ -164,7 +167,7 @@ export function groupAggregate(rows, opts) {
 
   if (!catDim) {
     // No category: each measure becomes a single aggregated bar.
-    const series = [{ name: agg, data: measures.map((m) => round(aggregate(rows.map((r) => r[m]), agg))) }];
+    const series = [{ name: agg, data: measures.map((m) => rnd(aggregate(rows.map((r) => r[m]), agg))) }];
     return { categories: measures, series, total: series[0].data.reduce((a, b) => a + b, 0) };
   }
 
@@ -197,7 +200,7 @@ export function groupAggregate(rows, opts) {
     }
     series = sNames.map((sn) => ({
       name: sn,
-      data: cats.map((c) => round(aggregate(bucket.get(c + '||' + sn) || [], measure ? agg : 'count'))),
+      data: cats.map((c) => rnd(aggregate(bucket.get(c + '||' + sn) || [], measure ? agg : 'count'))),
     }));
   } else {
     // One series per measure.
@@ -212,7 +215,7 @@ export function groupAggregate(rows, opts) {
     const list = measures.length ? measures : ['__count'];
     series = list.map((m) => ({
       name: m === '__count' ? tr('Count') : m,
-      data: cats.map((c) => round(aggregate((bucket.get(c) || {})[m] || [], m === '__count' ? 'count' : agg))),
+      data: cats.map((c) => rnd(aggregate((bucket.get(c) || {})[m] || [], m === '__count' ? 'count' : agg))),
     }));
   }
 
@@ -231,7 +234,7 @@ export function groupAggregate(rows, opts) {
     if (opts.otherLabel) {
       series = series.map((s) => ({
         ...s,
-        data: [...s.data.slice(0, limit), round(s.data.slice(limit).reduce((a, b) => a + (Number(b) || 0), 0))],
+        data: [...s.data.slice(0, limit), rnd(s.data.slice(limit).reduce((a, b) => a + (Number(b) || 0), 0))],
       }));
       categories = [...categories.slice(0, limit), opts.otherLabel];
     } else {
@@ -271,14 +274,15 @@ function pt(r, x, y, size) {
 // whose orders doubled showed about 0% on a summed revenue, because only the average order could
 // move it (found building the Glutbohne case study, 3.10.4). One period alone has nothing before it,
 // so no figure is shown rather than a made-up one.
-export function computeKpi(rows, { column, agg = 'sum', deltaBy, value: shown }) {
+export function computeKpi(rows, { column, agg = 'sum', deltaBy, value: shown, precise = false }) {
+  const rnd = precise ? unnoised : round;
   const key = (r) => (r[deltaBy] == null ? '' : String(r[deltaBy]));
   const num = (k) => k.trim() !== '' && Number.isFinite(Number(k));
   const periods = deltaBy
     ? [...new Set(rows.map(key))].filter((k) => k !== '')
       .sort((a, b) => (num(a) && num(b) ? Number(a) - Number(b) : a.localeCompare(b)))
     : [];
-  const over = (set) => round(aggregate(rows.filter((r) => set.has(key(r))).map((r) => r[column]), agg));
+  const over = (set) => rnd(aggregate(rows.filter((r) => set.has(key(r))).map((r) => r[column]), agg));
 
   // value: 'latest' shows the last period alone, against the one before it. For a table that
   // holds a running total per week, the whole range summed or maxed is not "where we are now":
@@ -293,7 +297,7 @@ export function computeKpi(rows, { column, agg = 'sum', deltaBy, value: shown })
     return { value, delta };
   }
 
-  const value = round(aggregate(rows.map((r) => r[column]), agg));
+  const value = rnd(aggregate(rows.map((r) => r[column]), agg));
   let delta = null;
   if (deltaBy && rows.length > 3) {
     const half = Math.floor(periods.length / 2);

@@ -3,6 +3,54 @@
 All notable changes to Advanced Charts (Grist widget by ANUPRESS).
 This project uses [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 
+## 3.17.0 — filter between two dates or numbers, and number formats
+
+The new features come from Romain Thoyer, with tests.
+
+- **Filter between two dates or two numbers.** A slicer on a date or number column has a new
+  "Filter by" setting: start and end date, or minimum and maximum. Both ends are included, and an
+  empty one sets no limit. A typed value applies on Enter or when you leave the fields. It works
+  with the opening choice, the remembered choice and the choice shared between pages. Off by
+  default.
+- **Percent columns read as percentages.** Stat cards, chart axes, labels and tooltips, progress
+  bars and area map legends now show 25.67% where they showed 0.26. This changes how existing
+  pages look. Counts stay counts, and a gauge of a rate runs to 100%. A progress bar with a prefix
+  or unit of your own is written as before.
+- **A number format of your own.** Stat cards, charts (except scatter) and area maps have a
+  "Number format" setting. Pick a ready-made one, or type a spreadsheet pattern such as
+  `#,##0.00 "kg"`. Write decimals with a point, as in 0.00.
+  The page shows your document's separators. A stat card with a pattern does
+  not use its compact, currency and unit settings.
+- **The demo shows more.** The Team page gains an area map of average salary by country. Opening
+  that page downloads the country outlines from jsDelivr. The demo also writes values on its
+  charts, shares one region filter between two pages, and shows the latest month on one card. On
+  first connect, the area map is left out if your table has no Country column.
+- **Security fix.** Text in a table cell or a column label could run as code when a reader pointed
+  at a pie, doughnut, funnel or scatter chart. It is now shown as text. If you host the widget
+  yourself, update to this version.
+- **Everything else is as before.**
+
+## 3.16.0 — full numbers on charts, sharp chart pictures, and your font pairing
+
+Asked for by a user who pastes charts into Word.
+
+- **Values can show in full.** Under Show values, tick "Show full numbers, not shortened". Column,
+  bar, line and area charts then write each value as its column does in Grist, with its currency
+  and decimals, like €90,314.25 instead of 90.31K. A column with no number format gets up to two
+  decimals, and a count stays a plain count. Where full numbers would run into each other, they
+  stand upright. Short values stay the default.
+- **A chart downloads as a sharp picture.** A new button on each chart card saves it as a PNG with
+  four times the screen's pixels, with the card's title on top. It shows when you point at the
+  card, and always on a touch screen. It is hidden while editing and on paper.
+- **Charts use your font pairing.** Chart text was drawn in the chart library's own font,
+  Microsoft YaHei on Windows, whatever Theme & colors said. Now it uses the pairing's body font,
+  which changes how every chart's text looks.
+- **Yes and No are translated.** A yes/no column now reads Oui and Non in French, and Ja and Nein
+  in German.
+- **"Yes" typed into the data editor saves as yes.** With a capital letter, "Yes" or "True" used
+  to be saved as no.
+- **Everything else is as before.**
+
 ## 3.15.0 — values on funnels, and one filter choice on every page
 
 Both come from Romain Thoyer, with tests.

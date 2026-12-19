@@ -2,12 +2,13 @@
 // Charts are mounted in a second pass (mountCharts) once the node is in the document and
 // has a measurable size.
 
+import { fmtValue, isPercent, validPattern } from '../number-format.js';
 import { el, fromHTML, fmtNumber, fmtProgress, fmtFigure, interpolate, clamp, pctText } from '../util.js';
 import { sanitizeToFragment } from '../security/sanitize.js';
 import { renderInvoice } from './invoice.js';
 import { icon, chartIcon, EMPTY_ART } from '../assets/icons.js';
 import { computeKpi, sparkSeries, aggregate, AGGREGATIONS, resolveDeltaBy } from '../stats/aggregate.js';
-import { renderChart, isMeasureFunnel } from '../charts/echarts-adapter.js';
+import { renderChart, isMeasureFunnel, saveChartImage } from '../charts/echarts-adapter.js';
 import { getChartType } from '../charts/catalog.js';
 import { readVar } from '../theme/apply.js';
 import { renderBreakdown } from './breakdown.js';
@@ -223,14 +224,22 @@ function renderStat(block, ctx) {
   // column automatically, and one left pointing at a table the block no longer uses falls back
   // instead of quietly producing no trend at all.
   const deltaBy = resolveDeltaBy(c.deltaBy, columns);
-  const { value, delta } = computeKpi(rows, { column: c.column, agg: c.agg || 'sum', deltaBy, value: c.value });
+  // A pattern that can't be read counts as none: the automatic format and the unit stay.
+  const pattern = validPattern(c.numberFormat) ? c.numberFormat : null;
+  const as = { col: columns.find((x) => x.id === c.column), agg: c.agg || 'sum', pattern };
+  // Two decimals of 0.2567 would read 26% where the column shows 25.67%.
+  const precise = !!pattern || isPercent(as.col, as.agg);
+  // A pattern says its own unit, and a percentage already carries its sign.
+  const suffix = String(c.format?.suffix || '').trim();
+  const unit = !suffix || pattern || (suffix === '%' && isPercent(as.col, as.agg)) ? '' : ' ' + suffix;
+  const { value, delta } = computeKpi(rows, { column: c.column, agg: as.agg, deltaBy, value: c.value, precise });
   const spark = sparkSeries(rows, { column: c.column, deltaBy, agg: c.agg || 'sum' });
   const card = el('div', { class: 'ap-card ap-stat', dataset: { blockId: block.id } }, [
     el('div', { class: 'ap-stat__head' }, [
       el('div', {}, [
         el('div', { class: 'ap-stat__label', text: c.label || c.column || tr('Metric') }),
         // A unit after the number, "1,680 kg" (3.10.0): the label said what was counted, never in what.
-        el('div', { class: 'ap-stat__value', text: fmtFigure(value, c.format || { compact: true }) + (c.format?.suffix ? ' ' + String(c.format.suffix).trim() : '') }),
+        el('div', { class: 'ap-stat__value', text: fmtValue(value, as, () => fmtFigure(value, c.format || { compact: true })) + unit }),
       ]),
       el('div', { class: 'ap-stat__icon' }, [
         c.iconData ? el('img', { src: c.iconData, alt: '', style: { width: '21px', height: '21px', objectFit: 'contain' } }) : icon(c.icon || 'pulse'),
@@ -283,13 +292,20 @@ function renderChartCard(block, ctx) {
   const total = Math.round(m0 ? rows.reduce((s, r) => s + (parseFloat(r[m0]) || 0), 0) : rows.length);
   const sub = c.subtitle ? interpolate(c.subtitle, { count: rows.length, groups, total }) : auto;
 
-  const head = el('div', { class: 'ap-chartcard__head' }, [
-    el('div', {}, [ el('div', { class: 'ap-chartcard__title', text: c.title || tr('Chart') }),
-      el('div', { class: 'ap-chartcard__sub', text: sub }) ]),
-    el('span', { class: 'ap-chip ap-chartcard__type' }, [ chartIcon(c.chartType || 'column'),
-      el('span', { text: getChartType(c.chartType).label }) ]),
-  ]);
   const chartEl = el('div', { class: 'ap-chart' });
+  const title = c.title || tr('Chart');
+  const save = rows.length ? el('button', { class: 'ap-chartcard__save', type: 'button', title: tr('Download as a sharp image'),
+    'aria-label': tr('Download {title} as an image', { title }), onClick: () => saveChartImage(chartEl, title) }, [icon('download')]) : null;
+  const head = el('div', { class: 'ap-chartcard__head' }, [
+    el('div', {}, [ el('div', { class: 'ap-chartcard__title', text: title }),
+      el('div', { class: 'ap-chartcard__sub', text: sub }) ]),
+    // Before the label, so the label stays where it was and the block's "+" keeps the corner.
+    el('div', { class: 'ap-chartcard__tools' }, [
+      save,
+      el('span', { class: 'ap-chip ap-chartcard__type' }, [ chartIcon(c.chartType || 'column'),
+        el('span', { text: getChartType(c.chartType).label }) ]),
+    ]),
+  ]);
 
   const card = el('div', { class: 'ap-card ap-chartcard', dataset: { blockId: block.id } }, [head]);
   if (!rows.length) card.append(el('div', { class: 'ap-empty' }, [ fromHTML(EMPTY_ART), el('div', { text: tr('No data to display yet.') }) ]));
@@ -407,7 +423,8 @@ function renderProgressBlock(block, ctx) {
   // way to show money was suffix:'$', which rendered "1.2M $" — it did, on eight bars across five
   // templates. The suffix keeps its automatic leading space; the prefix deliberately gets none,
   // because "$ 1.2M" is wrong in every currency that leads.
-  const amount = (n) => fmtProgress(n, target, { prefix: c.prefix || '', suffix: c.suffix || '' });
+  const col = c.mode === 'data' && !c.prefix && !c.suffix ? blockData(block, ctx).columns.find((x) => x.id === c.valueColumn) : null;
+  const amount = (n) => fmtValue(n, { col, agg: c.agg || 'sum' }, () => fmtProgress(n, target, { prefix: c.prefix || '', suffix: c.suffix || '' }));
   return el('div', { class: 'ap-card ap-progressblock', dataset: { blockId: block.id } }, [
     el('div', { class: 'ap-progressblock__head' }, [
       el('span', { class: 'ap-progressblock__title', text: c.title || tr('Progress') }),
