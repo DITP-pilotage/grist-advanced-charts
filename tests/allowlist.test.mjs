@@ -33,6 +33,13 @@ const sameOrigin = w.sandboxFor('https://ditp-pilotage.github.io/grist-widgets/c
 ok(!sameOrigin.includes('allow-same-origin') && sameOrigin.includes('allow-scripts'), `same origin: scripts yes, allow-same-origin no (got "${sameOrigin}")`);
 ok(w.sandboxFor('https://gristlabs.github.io/x/').includes('allow-same-origin'), 'other origin keeps allow-same-origin');
 
+// The shell page: the browser itself must refuse any address outside the prefix the widget came from.
+const shell = w.widgetShell('https://ditp-pilotage.github.io/grist-widgets/carte/?a=1&b="><script>x</script>');
+ok(shell.includes('frame-src https://ditp-pilotage.github.io/grist-widgets/">'), 'frame-src is the matched prefix and nothing else');
+ok(shell.indexOf('Content-Security-Policy') < shell.indexOf('<iframe'), 'the policy comes before the frame');
+ok(!shell.includes('"><script>x'), 'the address cannot break out of its attribute');
+ok(w.widgetShell('https://evil.example/').includes("frame-src 'none'"), 'an address outside the allowlist gets no frame at all');
+
 ok(tileOk('https://data.geopf.fr/wmts?LAYER=CADASTRALPARCELS.PARCELLAIRE_EXPRESS'), 'an IGN layer is accepted');
 ok(!tileOk('https://tile.openstreetmap.org/{z}/{x}/{y}.png'), 'OSM tiles are refused');
 ok(!tileOk('https://data.geopf.fr.evil.example/{z}'), 'a look-alike tile host is refused');
