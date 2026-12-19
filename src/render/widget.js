@@ -27,15 +27,32 @@ export const WIDGET_URL_ALLOWLIST = [
 const pageBase = () => (typeof document !== 'undefined' ? document.baseURI : 'https://localhost/');
 // The check runs on the normalised URL (new URL resolves '..', '%2e%2e' and backslashes), never on
 // the raw string, so 'grist-widgets/../other/' cannot pass the prefix and then load elsewhere.
-export function isWidgetUrlAllowed(raw) {
+function allowedPrefix(raw) {
   const href = resolveWidgetUrl(raw);
-  if (!href) return false;
+  if (!href) return null;
   const own = new URL('examples/', pageBase()).href;
-  return [own, ...WIDGET_URL_ALLOWLIST].some((p) => href.startsWith(p));
+  return [own, ...WIDGET_URL_ALLOWLIST].find((p) => href.startsWith(p)) || null;
 }
+export function isWidgetUrlAllowed(raw) { return !!allowedPrefix(raw); }
 export function sandboxFor(href) {
   try { return new URL(href).origin === new URL(pageBase()).origin ? SANDBOX_SAME_ORIGIN : SANDBOX; }
   catch { return SANDBOX_SAME_ORIGIN; }
+}
+
+// DITP: checking the URL once is not enough. A page that redirects, or moves itself elsewhere later,
+// keeps the same window, so the relay would go on answering it, and a load event comes too late (the
+// new page's script has already run). So the widget sits one frame deeper, in a page whose
+// Content-Security-Policy makes the browser refuse any address outside the allowed prefix, on every
+// navigation. That page only passes messages between its parent and its frame. The policy is not on
+// the dashboard itself because HTML blocks inherit it, and would lose the iframes they contain.
+export function widgetShell(url) {
+  const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const sandbox = sandboxFor(url);
+  return `<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src ${attr(allowedPrefix(url) || "'none'")}">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}iframe{display:block;width:100%;height:100%;border:0}</style>
+<script>addEventListener('message',function(e){var f=window.frames[0];if(!f)return;if(e.source===f)parent.postMessage(e.data,'*');else if(e.source===parent)f.postMessage(e.data,'*');});<\/script></head>
+<body><iframe src="${attr(url)}" sandbox="${sandbox}" allow="clipboard-read; clipboard-write"></iframe></body></html>`;
 }
 
 export const widgetHeight = (h) => Math.max(WIDGET_MIN_HEIGHT, Math.min(WIDGET_MAX_HEIGHT, Number(h) || 420));
@@ -84,6 +101,6 @@ export function renderWidgetBlock(block, ctx) {
 /** Start loading every Widget block frame under `scope` that has not started yet. */
 export function mountWidgets(scope) {
   (scope || document).querySelectorAll('iframe.ap-widget__frame[data-src]').forEach((f) => {
-    if (!f.getAttribute('src')) f.src = f.dataset.src;
+    if (!f.getAttribute('srcdoc')) f.srcdoc = widgetShell(f.dataset.src);
   });
 }

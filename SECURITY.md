@@ -17,6 +17,8 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 | Fuite de l'IP et des zones consultées vers OpenStreetMap / OpenTopoMap | **Fork** : tuiles de la Géoplateforme IGN |
 | Un widget imbriqué servi depuis la même origine (tous les dépôts Pages de l'org partagent `ditp-pilotage.github.io`) lit `window.parent.grist` et contourne le relais | **Fork** : `allow-same-origin` est retiré pour ces frames, qui tournent en origine opaque (`sandboxFor` dans `src/render/widget.js`) |
 | Un éditeur envoie les données d'une table vers un widget externe de son choix | **Fork** : liste blanche `WIDGET_URL_ALLOWLIST` (`src/render/widget.js`) : `https://ditp-pilotage.github.io/grist-widgets/` + les exemples du widget |
+| Un éditeur met une adresse `javascript:` dans un lien (bouton, icône, image, tarif, menu, pied de page) ; le code s'exécute avec les droits de la personne qui clique | **Fork** : `el()` (`src/util.js`) ne garde que `http`, `https`, `mailto`, `tel` et les adresses relatives. Tests : `tests/link-urls.test.mjs` |
+| Un widget autorisé redirige ou se déplace vers un autre site et garde l'accès à sa table | **Fork** : le widget est placé dans une page intermédiaire dont la politique de sécurité (`frame-src`) n'accepte que son préfixe autorisé (`widgetShell` dans `src/render/widget.js`). Après une redirection, le navigateur ne vérifie plus que le domaine, pas le chemin |
 | Un éditeur ajoute un fond de carte qui collecte les IP des lecteurs | **Fork** : liste blanche `TILE_URL_ALLOWLIST` (`src/render/map.js`) : `https://data.geopf.fr/` uniquement |
 
 ### Ce que le fork ne protège pas (risques résiduels)
@@ -39,6 +41,8 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 5. **Les cartes par zones** chargent leur GeoJSON depuis n'importe quelle URL `https://` choisie par un
    éditeur : `TILE_URL_ALLOWLIST` ne s'y applique pas. L'hébergeur voit l'IP des lecteurs, jamais les
    données des tables (la jointure se fait dans le navigateur).
+6. **Un bloc HTML/CSS/JS avec accès Grist peut envoyer sa table vers n'importe quel site.** La liste
+   blanche des widgets ne s'applique pas au code écrit dans ce bloc.
 
 ## Signaler une faille
 
