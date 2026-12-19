@@ -18,7 +18,6 @@ import { renderAccordion } from './accordion.js';
 import { renderImage } from './image.js';
 import { renderTestimonials } from './testimonials.js';
 import { renderLiveTable } from './livetable.js';
-import { renderEmbed } from './embed.js';
 import { renderWidgetBlock } from './widget.js';
 import { renderQRCode } from './qrcode.js';
 import { renderBarcode } from './barcode.js';
@@ -112,6 +111,15 @@ function renderSplit(block, ctx) {
   ]);
 }
 
+// Fork: the HTML/CSS/JS block is off. With Grist access, its code could send the reader's table to
+// any site. The saved code is kept in the config but never runs. See SECURITY.md.
+function renderEmbedOff(block) {
+  return el('div', { class: 'ap-card ap-widget ap-widget--empty', dataset: { blockId: block.id } }, [
+    icon('widget'),
+    el('div', { class: 'ap-widget__hint', text: tr('The HTML/CSS/JS block is disabled on this version. Use a Widget block instead.') }),
+  ]);
+}
+
 function renderInner(block, ctx) {
   let inner;
   if (block.type === 'stat') inner = renderStat(block, ctx);
@@ -129,7 +137,7 @@ function renderInner(block, ctx) {
   else if (block.type === 'testimonials') inner = renderTestimonials(block, ctx);
   else if (block.type === 'livetable') inner = renderLiveTable(block, ctx);
   else if (block.type === 'invoice') inner = renderInvoice(block, ctx);
-  else if (block.type === 'embed') inner = renderEmbed(block);
+  else if (block.type === 'embed') inner = renderEmbedOff(block);
   else if (block.type === 'widget') inner = renderWidgetBlock(block, ctx);
   else if (block.type === 'qrcode') inner = renderQRCode(block);
   else if (block.type === 'barcode') inner = renderBarcode(block);

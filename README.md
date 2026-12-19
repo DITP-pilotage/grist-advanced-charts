@@ -26,8 +26,13 @@ widget personnalisé, ou `manifest.json` à cette adresse). Le déploiement GitH
   mentionnent plus ANUPRESS, sauf le nom de la table `ANUPRESS_Config`, gardé pour ne pas perdre les
   dashboards existants.
 
+### Sécurité : bloc HTML/CSS/JS désactivé
+Avec l'accès Grist, le code de ce bloc pouvait envoyer sa table vers n'importe quel site. Il n'est plus
+proposé, et un bloc déjà présent affiche un message à la place de son contenu. Son code reste dans la
+configuration. Pour un besoin sur mesure, utiliser un bloc *Widget*.
+
 ### Sécurité : widgets imbriqués en lecture seule
-Un bloc *Widget* ou un bloc *HTML/CSS/JS* avec accès Grist exécute du code que **n'importe quel éditeur
+Un bloc *Widget* exécute du code que **n'importe quel éditeur
 du document** peut écrire, avec les droits de **la personne qui consulte la page**. Dans l'upstream,
 ces appels étaient relayés vers Grist sans filtre : un éditeur pouvait faire lire ou modifier, par le
 propriétaire, des tables que les règles d'accès lui interdisent.
@@ -123,7 +128,7 @@ The full editor runs in a plain browser tab against bundled sample data — noth
 | Data & Metrics | Stat card (KPI + trend + sparkline) · Chart (11 types via Apache ECharts, values short or in full, your own number format, save as a sharp image) · Breakdown · Map (Leaflet, clustering, optionally a column's value on each point) · Progress bar · Data table (search/sort/paging/highlight ranges) · Invoice (a row rendered as a printable document) · Calendar (drag to reschedule, writes back to Grist) · Slicer (chips, a menu, or two ends of a date or number range, narrowing every block on the page; can open already picked) |
 | Content | Text · Image (upload or Grist attachment) · Counter · Testimonials · Accordion · Timeline · Pricing table |
 | Basic | Button · Icon (509-icon library) · Spacer · Divider · Countdown timer · QR code (generated locally) · Barcode (Code 128, EAN-13, EAN-8, UPC-A) · Grid (a section of cells, each holding a block) |
-| Advanced | HTML/CSS/JS embed (sandboxed; reaches your data only if you switch on its Grist access) · Widget (another Grist custom widget, nested inside the page) |
+| Advanced | Widget (another Grist custom widget, nested inside the page) |
 
 **10 starter templates** install a complete multi-page dashboard plus sample tables, each table
 either created with sample data or mapped onto one of your own (read-only, with column matching):
@@ -166,8 +171,7 @@ computed in the viewer’s browser. A **Map** block requests its background tile
 Géoplateforme (see the DITP fork section above) and, in areas mode, boundaries from the GeoJSON host
 configured in the block. Each host sees the viewer’s IP address, and tile requests also identify the
 viewed area. The widget joins table values to boundaries locally: table data is never sent.
-The HTML/CSS/JS block runs in a sandboxed frame that cannot reach your document unless you
-switch on its Grist access, and nested widgets are read-only on their own table (see below). Each time you click **Edit**, a consent screen states all of this before anything
+The HTML/CSS/JS block is disabled in this fork, and nested widgets are read-only on their own table (see below). Each time you click **Edit**, a consent screen states all of this before anything
 happens.
 
 ## Documentation

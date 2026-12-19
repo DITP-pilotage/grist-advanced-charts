@@ -75,8 +75,6 @@
   "Pricing table": "Preistabelle",
   "Side-by-side plans with features & a CTA": "Tarife nebeneinander mit Leistungen & CTA",
   "Side-by-side plan cards, each with a price, a list of features and its own call-to-action button — optionally highlight one as the recommended plan.": "Tarifkarten nebeneinander, jede mit Preis, Leistungsliste und eigener Call-to-Action-Schaltfläche – optional einen als empfohlenen Tarif hervorheben.",
-  "HTML/CSS/JS": "HTML/CSS/JS",
-  "Your own code, sandboxed or with Grist access": "Eigener Code, isoliert oder mit Grist-Zugriff",
   "Widget": "Widget",
   "Another custom widget, by URL, inside this page": "Ein weiteres benutzerdefiniertes Widget per URL auf dieser Seite",
   "Full": "Voll",
@@ -1317,7 +1315,6 @@
   "{filled} of {features} areas with data": "Gebiete mit Daten: {filled} von {features}",
   "{keys} and {more} more": "{keys} und {more} weitere",
   "Not on the map: {keys}": "Nicht auf der Karte: {keys}",
-  "For advanced users: write your own HTML, CSS and JavaScript. Sandboxed by default, with no access to your document. Switch on Grist access and the code can use the Grist plugin API like a custom widget, read-only: read the table you pick for it, map the columns it asks for, keep its own settings. Writes and other tables are blocked.": "Für Fortgeschrittene: Schreiben Sie eigenes HTML, CSS und JavaScript. Standardmäßig isoliert, ohne Zugriff auf Ihr Dokument. Mit aktiviertem Grist-Zugriff kann der Code die Grist-Plugin-API wie ein benutzerdefiniertes Widget nutzen, aber nur lesend: die gewählte Tabelle lesen, die benötigten Spalten zuordnen, eigene Einstellungen speichern. Schreibzugriffe und andere Tabellen sind gesperrt.",
   "Put any Grist custom widget on this page by pasting its URL, the same one you would give Grist. It reads the table you choose for it, or the one this dashboard is linked to, and you map the columns it asks for right in the editor. It can only read that table: writing to the document and reading other tables are blocked.": "Fügen Sie ein beliebiges benutzerdefiniertes Grist-Widget über seine URL in diese Seite ein, dieselbe, die Sie Grist geben würden. Es liest die gewählte Tabelle oder die, mit der dieses Dashboard verknüpft ist; die benötigten Spalten ordnen Sie direkt im Editor zu. Es kann nur diese Tabelle lesen: Schreiben ins Dokument und Lesen anderer Tabellen sind gesperrt.",
   "Plan IGN and IGN aerial photos are included (IGN Géoplateforme, a public French service). You can add another IGN layer (cadastre, administrative limits…): only URLs starting with https://data.geopf.fr/ are accepted, because a tile server sees the IP of every viewer.": "Plan IGN und IGN-Luftbilder sind enthalten (IGN Géoplateforme, ein öffentlicher französischer Dienst). Sie können eine weitere IGN-Ebene hinzufügen (Kataster, Verwaltungsgrenzen …): Nur URLs, die mit https://data.geopf.fr/ beginnen, werden akzeptiert, da ein Kachelserver die IP-Adresse aller Betrachter sieht.",
   "Read-only, and only from approved addresses.": "Nur lesend und nur von zugelassenen Adressen.",
@@ -1356,5 +1353,6 @@
   "Custom pattern": "Eigenes Muster",
   "This pattern cannot be read, so the automatic format is used. Decimals take a point, as in 0.00.": "Dieses Muster ist nicht lesbar, daher wird das automatische Format verwendet. Dezimalstellen schreibt man mit Punkt, etwa 0.00.",
   "Automatic follows the column: one shown as a percentage in Grist reads as one here.": "Automatisch folgt der Spalte: Zeigt Grist sie in Prozent an, gilt das auch hier.",
-  "0 is a digit always shown, # one shown when needed. A comma between digits groups thousands, one after them divides by 1,000, and % multiplies by 100. Text goes in quotes. Write it with a point for decimals: your own separators are used on the page.": "0 ist eine immer angezeigte Ziffer, # eine nur bei Bedarf angezeigte. Ein Komma zwischen den Ziffern trennt die Tausender, eines danach teilt durch 1.000, und % multipliziert mit 100. Text steht in geraden Anführungszeichen. Schreiben Sie Dezimalstellen mit einem Punkt: Auf der Seite gelten Ihre eigenen Trennzeichen."
+  "0 is a digit always shown, # one shown when needed. A comma between digits groups thousands, one after them divides by 1,000, and % multiplies by 100. Text goes in quotes. Write it with a point for decimals: your own separators are used on the page.": "0 ist eine immer angezeigte Ziffer, # eine nur bei Bedarf angezeigte. Ein Komma zwischen den Ziffern trennt die Tausender, eines danach teilt durch 1.000, und % multipliziert mit 100. Text steht in geraden Anführungszeichen. Schreiben Sie Dezimalstellen mit einem Punkt: Auf der Seite gelten Ihre eigenen Trennzeichen.",
+  "The HTML/CSS/JS block is disabled on this version. Use a Widget block instead.": "Der HTML/CSS/JS-Block ist in dieser Version deaktiviert. Verwenden Sie stattdessen einen Widget-Block."
 }
