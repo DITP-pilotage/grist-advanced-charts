@@ -133,10 +133,11 @@ export const BLOCK_CATALOG = [
     desc: tr('Side-by-side plans with features & a CTA'),
     info: tr('Side-by-side plan cards, each with a price, a list of features and its own call-to-action button — optionally highlight one as the recommended plan.'),
   },
+  // Fork: shown greyed out, the block is off (see renderEmbedOff in render/blocks.js).
   {
-    type: 'embed', category: 'advanced', icon: 'code', title: tr('HTML/CSS/JS'),
-    desc: tr('Your own code, sandboxed or with Grist access'),
-    info: tr('For advanced users: write your own HTML, CSS and JavaScript. Sandboxed by default, with no access to your document. Switch on Grist access and the code can use the Grist plugin API like a custom widget, read-only: read the table you pick for it, map the columns it asks for, keep its own settings. Writes and other tables are blocked.'),
+    type: 'embed', category: 'advanced', icon: 'code', title: tr('HTML/CSS/JS'), disabled: true,
+    desc: tr('Disabled on this version'),
+    info: tr('The HTML/CSS/JS block is disabled on this version. Use a Widget block instead.'),
   },
   {
     type: 'widget', category: 'advanced', icon: 'widget', title: tr('Widget'),

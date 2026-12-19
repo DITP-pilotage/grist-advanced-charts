@@ -96,7 +96,7 @@ console.log(`demo site: ${d.blocks} table-bound blocks, ${d.cols} column refs, $
   const cat = await import(pathToFileURL(join(ROOT, 'src/builder/block-catalog.js')).href);
   const used = new Set();
   for (const tab of DEFAULT_SITE.tabs || []) for (const b of flattenBlocks(tab.blocks)) used.add(b.type);
-  const types = cat.BLOCK_CATALOG.map((x) => x.type);
+  const types = cat.BLOCK_CATALOG.filter((x) => !x.disabled).map((x) => x.type);
   const missing = types.filter((t) => !used.has(t));
   if (missing.length) fail(`the demo does not show these block types: ${missing.join(', ')}`);
   const demoSrc = readFileSync(join(ROOT, 'src/data/default-site.js'), 'utf8');
