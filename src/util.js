@@ -1,5 +1,7 @@
 // Tiny DOM + helper kit shared across modules. No framework, no dependencies.
 
+import { urlOk } from './security/sanitize.js';
+
 // Valid HTML attribute name (spec-lax): starts with letter/underscore, then letters/digits/hyphens/dots/colons/underscores.
 const ATTR_RE = /^[a-zA-Z_][\w.:-]*$/;
 
@@ -7,6 +9,9 @@ export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
+    // Link addresses come from the shared config, so a document editor can write any of them. A
+    // `javascript:` one would run here, with this widget's access and the rights of whoever clicks.
+    if (k === 'href' && !urlOk(v)) continue;
     if (k === 'class') { node.className = v; continue; }
     if (k === 'html') { node.innerHTML = v; continue; }
     if (k === 'text') { node.textContent = v; continue; }
