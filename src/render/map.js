@@ -176,7 +176,9 @@ function mountOne(container) {
     // territories sit beside it in the sea, where tiles would show them on the wrong land.
     const bare = c.mode === 'areas' && c.basemap === false;
     if (bare) container.classList.add('ap-map--bare');
-    const map = Lf.map(container, { layers: bare ? [] : [street], worldCopyJump: true, attributionControl: false }).setView([46.6, 2.4], 5);
+    const map = Lf.map(container, { layers: bare ? [] : [street], worldCopyJump: true, attributionControl: false, zoomControl: false }).setView([46.6, 2.4], 5);
+    Lf.control.zoom({ zoomInTitle: tr('Zoom in'), zoomOutTitle: tr('Zoom out') }).addTo(map);
+    map.on('popupopen', (e) => e.popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', tr('Close')));
     if (!bare) Lf.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
     // A block may still name its own tile server (see the Map block editor); that server then sees
     // the viewers' IPs, which is the editor's explicit choice.
@@ -187,7 +189,10 @@ function mountOne(container) {
         maxNativeZoom: Number(c.tileMaxZoom) || 19,
       });
     }
-    if (!bare) Lf.control.layers(layers, null, { position: 'bottomright', collapsed: true }).addTo(map);
+    if (!bare) {
+      const switcher = Lf.control.layers(layers, null, { position: 'bottomright', collapsed: true }).addTo(map);
+      switcher.getContainer()?.querySelector('.leaflet-control-layers-toggle')?.setAttribute('title', tr('Layers'));
+    }
     entry = { map, layer: null, labelled: null, areas: null };
     registry.set(container, entry);
   }
