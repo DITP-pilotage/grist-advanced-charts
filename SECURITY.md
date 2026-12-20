@@ -21,15 +21,30 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 | Un widget autorisé redirige ou se déplace vers un autre site et garde l'accès à sa table | **Fork** : le widget est placé dans une page intermédiaire dont la politique de sécurité (`frame-src`) n'accepte que son préfixe autorisé (`widgetShell` dans `src/render/widget.js`). Après une redirection, le navigateur ne vérifie plus que le domaine, pas le chemin |
 | Un éditeur ajoute un fond de carte qui collecte les IP des lecteurs | **Fork** : liste blanche `TILE_URL_ALLOWLIST` (`src/render/map.js`) : `https://data.geopf.fr/` uniquement |
 
-### Tests dans un vrai navigateur
+### Tests de sécurité
 
-`npm run build && npm run test:security` attaque le widget construit dans Chrome, avec un faux Grist et
-un faux site pirate (tout reste sur la machine). `TEST_BROWSER=<chemin>` choisit un autre navigateur.
-Sur chaque PR (`test.yml`), ces tests tournent dans Chrome, Edge et Firefox. Ils couvrent SEC-01 à SEC-07 et le bloc HTML désactivé. Les risques résiduels s'affichent en `limit`, sans
-faire échouer, sauf si l'un d'eux disparaît : il faut alors mettre ce document à jour.
+| Test | Scénario | Résultat attendu | État | Vérification |
+|---|---|---|---|---|
+| SEC-01 | Un éditeur met du code dans un bloc Texte ou une adresse `javascript:` dans un lien | Aucun code exécuté | Bloqué | Auto |
+| SEC-02 | Un widget imbriqué lit une autre table | Refusé | Bloqué ; l'éditeur choisit la table du bloc (risque 2) | Auto |
+| SEC-03 | Un widget imbriqué modifie une table, atteint le tableau de bord ou le widget voisin | Refusé | Bloqué | Auto |
+| SEC-04 | Un widget autorisé part vers un autre site | Aucun accès conservé | Bloqué | Auto |
+| SEC-05 | Un bloc Widget charge une adresse non autorisée | Bloqué | Bloqué ; les scripts et les envois d'un widget autorisé ne sont pas limités (risque 1) | Auto |
+| SEC-06 | Un éditeur insère une image distante | Conforme à la politique réseau | **Non limité** (risque 6) | Auto |
+| SEC-07 | Une carte charge un GeoJSON externe | Domaine contrôlé, aucun code exécuté | Aucun code exécuté ; **domaine non limité** (risque 5) | Auto |
+| SEC-08 | Une personne non autorisée modifie la configuration | Refusé | À tester : dépend des règles d'accès Grist sur `ANUPRESS_Config` | Manuelle |
+| SEC-09 | Un workflow non validé tente de publier | Impossible | À tester | Manuelle |
+| SEC-10 | Une dépendance a une faille connue | Détectée et traitée | À automatiser : `npm audit` se lance à la main | Manuelle |
+| Bloc HTML | Un bloc HTML/CSS/JS existe dans la configuration | Aucun code exécuté | Bloqué | Auto |
 
-Restent à vérifier à la main : le comportement du vrai Grist, dans un document de test à chaque
-synchronisation avec `upstream`, et les droits d'un second compte.
+Les tests « Auto » tournent sur chaque PR (`test.yml`), dans Chrome, Edge et Firefox. Pour les lancer :
+`npm run build && npm run test:security` (`TEST_BROWSER=<chemin>` choisit un autre navigateur que Chrome).
+Ils attaquent le widget construit, avec un faux Grist et un faux site pirate : rien ne sort de la machine.
+Les risques résiduels s'affichent en `limit`, sans faire échouer, sauf si l'un d'eux disparaît : il faut
+alors mettre ce document à jour.
+
+Le faux Grist ne prouve rien sur le vrai : faire un essai dans un document de test à chaque
+synchronisation avec `upstream`.
 
 ### Ce que le fork ne protège pas (risques résiduels)
 
