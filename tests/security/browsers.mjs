@@ -36,7 +36,7 @@ async function connect(url, onEvent) {
     pending.delete(m.id);
     return m.error ? no(Error(m.message || m.error.message)) : yes(m.result);
   };
-  return (method, params = {}) => new Promise((yes, no) => { pending.set(++lastId, { yes, no }); ws.send(JSON.stringify({ id: lastId, method, params })); });
+  return (method, params = {}, sessionId = undefined) => new Promise((yes, no) => { pending.set(++lastId, { yes, no }); ws.send(JSON.stringify({ id: lastId, method, params, sessionId })); });
 }
 
 function start(file, args) {
@@ -58,23 +58,28 @@ async function stop(child) {
 
 async function openChromium(file, { port, profile, site }) {
   const child = start(file, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-    '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${port}`, '--disable-popup-blocking',
-    // One process for every frame, so that the dashboard's own frame can be driven from here.
-    '--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes,LocalNetworkAccessChecks',
-    'about:blank']);
+    '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${port}`, '--disable-popup-blocking', 'about:blank']);
   const debugPort = await started(child, path.join(profile, 'DevToolsActivePort'), (text) => text.split('\n')[0]);
   const page = await until('a page', async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find((t) => t.type === 'page'));
+  // The browser keeps its normal isolation, so the dashboard may run in a process of its own. Each
+  // such frame is a separate session, followed here to find the dashboard's.
   let frames = [];
-  const send = await connect(page.webSocketDebuggerUrl, (m) => {
-    if (m.method === 'Runtime.executionContextCreated') frames.push(m.params.context);
-    else if (m.method === 'Runtime.executionContextDestroyed') frames = frames.filter((c) => c.id !== m.params.executionContextId);
-    else if (m.method === 'Runtime.executionContextsCleared') frames = [];
+  const follow = (sessionId) => Promise.all([
+    send('Runtime.enable', {}, sessionId),
+    send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, sessionId),
+  ]).catch(() => { /* the frame is already gone */ });
+  const send = await connect(page.webSocketDebuggerUrl, ({ method, params, sessionId }) => {
+    if (method === 'Target.attachedToTarget') follow(params.sessionId);
+    else if (method === 'Target.detachedFromTarget') frames = frames.filter((f) => f.sessionId !== params.sessionId);
+    else if (method === 'Runtime.executionContextCreated') frames.push({ sessionId, id: params.context.id, origin: params.context.origin });
+    else if (method === 'Runtime.executionContextDestroyed') frames = frames.filter((f) => f.sessionId !== sessionId || f.id !== params.executionContextId);
+    else if (method === 'Runtime.executionContextsCleared') frames = frames.filter((f) => f.sessionId !== sessionId);
   });
   await send('Page.enable');
-  await send('Runtime.enable');
+  await follow();
   await send('Emulation.setDeviceMetricsOverride', { ...SIZE, deviceScaleFactor: 1, mobile: false });
-  const run = async (expression, contextId) => {
-    const r = await send('Runtime.evaluate', { expression: asJson(expression), contextId, awaitPromise: true, returnByValue: true, userGesture: true });
+  const run = async (expression, { id: contextId, sessionId } = {}) => {
+    const r = await send('Runtime.evaluate', { expression: asJson(expression), contextId, awaitPromise: true, returnByValue: true, userGesture: true }, sessionId);
     if (r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return parse(r.result.value);
   };
@@ -85,7 +90,7 @@ async function openChromium(file, { port, profile, site }) {
     inDashboard: async (expression) => {
       const frame = frames.find((c) => c.origin === site);
       if (!frame) throw Error('no dashboard');
-      return run(expression, frame.id);
+      return run(expression, frame);
     },
     hover: (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }),
     close: () => stop(child),
