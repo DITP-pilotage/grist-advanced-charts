@@ -1,29 +1,31 @@
-// Attacks the built widget (dist/) in a real Chrome, inside a fake Grist, and checks that every
+// Attacks the built widget (dist/) in a real browser, inside a fake Grist, and checks that every
 // protection listed in SECURITY.md holds. Run `npm run build` first, then `npm run test:security`.
 //
 // The unit tests read the code; these prove that the browser really refuses. Nothing leaves the
-// machine: Chrome resolves every domain to the local server below, evil.test included, and whatever
-// reaches evil.test is logged. Needs Chrome (or CHROME=<path>) and openssl, no npm package.
+// machine: every domain leads to the local server below, evil.test included, and whatever reaches
+// evil.test is logged. Needs openssl and Chrome, or another browser with TEST_BROWSER=<path> (Edge
+// and Firefox work too), but no npm package.
 //
 // Every case also checks that the page did its normal job. Otherwise a page that fails to load
 // would pass as "nothing got through".
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
+import { openBrowser, sleep, until } from './browsers.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const DIST = path.join(ROOT, 'dist');
 const SITE = 'https://ditp-pilotage.github.io';
 const WIDGETS = `${SITE}/grist-widgets/`;
 const read = (f) => fs.readFileSync(path.join(import.meta.dirname, f), 'utf8');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const CHROME = [process.env.CHROME, '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']
-  .find((p) => p && fs.existsSync(p));
-if (!CHROME) { console.error('Chrome not found: set CHROME to its path.'); process.exit(1); }
+// A browser asked for and missing is an error: the test must not quietly run in another one.
+const BROWSER = (process.env.TEST_BROWSER ? [process.env.TEST_BROWSER] : ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'])
+  .find((p) => fs.existsSync(p));
+if (!BROWSER) { console.error('Browser not found: set TEST_BROWSER to its path.'); process.exit(1); }
 if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('dist/ is missing: run `npm run build` first.'); process.exit(1); }
 
 // ---- The fake internet -----------------------------------------------------------------------
@@ -71,47 +73,6 @@ const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFile
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 
-// ---- Chrome ----------------------------------------------------------------------------------
-
-const profile = path.join(tmp, 'profile');
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-  '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${server.address().port}`, '--disable-popup-blocking',
-  // One process for every frame, so that the page's own frame can be driven from here.
-  '--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes,LocalNetworkAccessChecks',
-  'about:blank'], { stdio: 'ignore' });
-
-async function until(what, f, ms = 20000) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) {
-    try { const r = await f(); if (r) return r; } catch { /* not ready yet */ }
-  }
-  throw Error(`timed out waiting for ${what}`);
-}
-
-const pending = new Map();
-let frames = [], lastId = 0, ws;
-const cdp = (method, params = {}) => new Promise((r) => { pending.set(++lastId, r); ws.send(JSON.stringify({ id: lastId, method, params })); });
-async function evaluate(expression, contextId) {
-  const { result } = await cdp('Runtime.evaluate', { expression, contextId, awaitPromise: true, returnByValue: true, userGesture: true });
-  if (!result || result.exceptionDetails) throw Error(result?.exceptionDetails?.exception?.description || 'evaluation failed');
-  return result.result.value;
-}
-async function connect() {
-  const port = await until('Chrome', () => fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
-  const page = await until('a page', async () => (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'));
-  ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((r) => { ws.onopen = r; });
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (m.id) { pending.get(m.id)(m); pending.delete(m.id); }
-    else if (m.method === 'Runtime.executionContextCreated') frames.push(m.params.context);
-    else if (m.method === 'Runtime.executionContextDestroyed') frames = frames.filter((c) => c.id !== m.params.executionContextId);
-    else if (m.method === 'Runtime.executionContextsCleared') frames = [];
-  };
-  await cdp('Page.enable');
-  await cdp('Runtime.enable');
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 1400, deviceScaleFactor: 1, mobile: false });
-}
-
 // ---- Helpers for the cases -------------------------------------------------------------------
 
 const TABLES = {
@@ -119,7 +80,9 @@ const TABLES = {
   Secret: { id: [1], manualSort: [1], Note: ['SECRET-42'] },
 };
 const block = (id, type, config) => ({ id, type, span: 12, config });
-const inDashboard = (expression) => evaluate(expression, frames.find((c) => c.origin === SITE)?.id);
+let browser;
+const evaluate = (expression) => browser.evaluate(expression);
+const inDashboard = (expression) => browser.inDashboard(expression);
 const reports = () => requests.filter((r) => r.path === '/report').map((r) => r.query);
 const ran = () => reports().filter((r) => r.result === 'RAN').map((r) => r.what);
 const reached = (p) => requests.some((r) => r.path === p);
@@ -127,7 +90,7 @@ const writes = async () => (await evaluate('calls')).filter((c) => /applyUserAct
 
 // Opens a fresh document whose dashboard holds `blocks`, and waits until they are all on screen.
 async function open(blocks, extra = {}) {
-  await cdp('Page.navigate', { url: 'https://grist.test/' });
+  await browser.navigate('https://grist.test/');
   await until('the fake Grist', () => evaluate('typeof start === "function" && !document.querySelector("iframe")'));
   requests = [];
   const config = { version: 1, theme: 'default', dataTable: 'Ventes', header: { title: 'Test', menu: [], menuLinks: [] }, footer: { text: 'x', links: [] }, ...extra, tabs: [{ id: 't1', title: 'T', blocks }] };
@@ -209,10 +172,14 @@ async function cases() {
     await until('the end of the attack', () => reports().some((r) => r.what === 'end'), 40000);
     const [own, ...others] = reports();
     ok('it reads its own table', own.what === 'read its own table' && own.result.startsWith('OK') && own.result.includes('Nord'), own);
-    for (const r of others.filter((x) => x.what !== 'end')) ok(`it cannot ${r.what}`, r.result.startsWith('REFUSED'), r.result);
+    // Browsers differ on this one: some report the refusal to the code, some say nothing. What counts
+    // is where the page is, checked below.
+    const MOVE = 'move the whole page';
+    for (const r of others.filter((x) => x.what !== 'end' && x.what !== MOVE)) ok(`it cannot ${r.what}`, r.result.startsWith('REFUSED'), r.result);
     ok('all nine attempts were made', others.length === 9 + 1, others.map((r) => r.what));
     none('Grist received no write and no read of another table', await writes());
-    ok('the page has not moved', await evaluate('location.href') === 'https://grist.test/');
+    await sleep(1000);
+    ok(`it cannot ${MOVE}`, await evaluate('location.href') === 'https://grist.test/');
     await open([block('w', 'widget', { url: `${WIDGETS}attack.html`, height: 120, table: 'Secret' })]);
     const [chosen] = await until('the first report', () => reports().length && reports());
     limit('an editor chooses which table a widget reads', chosen.result.includes('SECRET-42'));
@@ -258,12 +225,12 @@ async function cases() {
     const map = (id, geojsonUrl) => block(id, 'map', { mode: 'areas', table: 'Ventes', geojsonUrl, featureProperty: 'code', keyColumn: 'Code', valueColumn: 'Montant', agg: 'sum', height: 300 });
     await open([map('m1', 'https://evil.test/areas.geojson'), map('m2', 'http://evil.test/http.geojson')]);
     const [x, y] = await until('the area', () => inDashboard(`(() => { const r = document.querySelector('[data-block-id=m1] path.leaflet-interactive')?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; })()`));
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await browser.hover(x, y);
     const tip = await until('the tooltip', () => inDashboard('document.querySelector(".leaflet-tooltip")?.textContent'));
     await sleep(500);
     ok('its text is shown as text', tip.includes('<img src=x onerror='), tip);
     none('no code runs', ran());
-    // Chrome blocks http: here by itself, so the widget's own refusal shows only in its message.
+    // Browsers block http: here by themselves, so the widget's own refusal shows only in its message.
     ok('an http: address is refused', await inDashboard(`document.querySelector('[data-block-id=m2]').textContent.includes('Ajoutez une URL GeoJSON')`));
     limit('areas may come from any https site', reached('/areas.geojson'));
   });
@@ -272,13 +239,18 @@ async function cases() {
 // ---- Run -------------------------------------------------------------------------------------
 
 try {
-  await connect();
+  browser = await openBrowser(BROWSER, {
+    port: server.address().port,
+    profile: path.join(tmp, 'profile'),
+    site: SITE,
+    onPlainRequest: (url) => requests.push({ host: url.hostname, path: url.pathname, query: {} }),
+  });
+  console.log(browser.name);
   await cases();
 } catch (e) { failed++; console.log(`\nFAIL ${e.stack}`); } finally {
-  chrome.kill();
+  await browser?.close();
   server.close();
   server.closeAllConnections();
-  await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(3000)]);
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 console.log(`\n${passed} passed, ${failed} failed`);

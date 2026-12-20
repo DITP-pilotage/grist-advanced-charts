@@ -24,8 +24,8 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 ### Tests dans un vrai navigateur
 
 `npm run build && npm run test:security` attaque le widget construit dans Chrome, avec un faux Grist et
-un faux site pirate (tout reste sur la machine). Ces tests tournent sur chaque PR (`test.yml`). Ils
-couvrent SEC-01 à SEC-07 et le bloc HTML désactivé. Les risques résiduels s'affichent en `limit`, sans
+un faux site pirate (tout reste sur la machine). `TEST_BROWSER=<chemin>` choisit un autre navigateur.
+Sur chaque PR (`test.yml`), ces tests tournent dans Chrome, Edge et Firefox. Ils couvrent SEC-01 à SEC-07 et le bloc HTML désactivé. Les risques résiduels s'affichent en `limit`, sans
 faire échouer.
 
 Restent à vérifier à la main : le comportement du vrai Grist, dans un document de test à chaque

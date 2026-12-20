@@ -21,4 +21,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
-      - run: npm run test:security # attacks the build in the runner's Chrome, see SECURITY.md
+      # Attacks the build in the runner's own browsers, see SECURITY.md.
+      - run: npm run test:security
+        env:
+          TEST_BROWSER: /usr/bin/google-chrome
+      - run: npm run test:security
+        if: ${{ !cancelled() }}
+        env:
+          TEST_BROWSER: /usr/bin/microsoft-edge
+      - run: npm run test:security
+        if: ${{ !cancelled() }}
+        env:
+          TEST_BROWSER: /usr/bin/firefox
