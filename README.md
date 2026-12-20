@@ -85,6 +85,7 @@ l'IP des lecteurs (aucune liste blanche, voir [`SECURITY.md`](SECURITY.md)).
 ```bash
 git fetch upstream && git merge upstream/main   # relire le diff : le widget a un accès complet au document
 npm test
+npm run build && npm run test:security          # attaques dans un vrai navigateur, voir SECURITY.md
 ```
 
 ---

@@ -12,6 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -20,3 +21,17 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      # Attacks the build in the runner's own browsers, see SECURITY.md.
+      - run: npm run test:security
+        env:
+          TEST_BROWSER: /usr/bin/google-chrome
+      # The runner's Edge refuses to start until its sandbox helper has the rights Edge expects.
+      - run: sudo chown root:root /opt/microsoft/msedge/msedge-sandbox && sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
+      - run: npm run test:security
+        if: ${{ !cancelled() }}
+        env:
+          TEST_BROWSER: /usr/bin/microsoft-edge
+      - run: npm run test:security
+        if: ${{ !cancelled() }}
+        env:
+          TEST_BROWSER: /usr/bin/firefox
