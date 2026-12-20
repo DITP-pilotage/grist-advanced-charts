@@ -7,4 +7,5 @@ export const VERSION = (typeof __AP_VERSION__ !== 'undefined') ? __AP_VERSION__ 
 
 // What's new, on our site. Releases reach every widget by themselves, so this is where a person finds
 // out what is different. Add each release to that box, and to CHANGELOG.md, when releasing.
-export const WHATS_NEW_URL = 'https://anupress.com/advanced-charts-grist-widget-guide/#whats-new';
+// Fork: this repository's changelog, so the note does not send readers to another site.
+export const WHATS_NEW_URL = 'https://github.com/DITP-pilotage/grist-advanced-charts/blob/main/CHANGELOG.md';
