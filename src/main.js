@@ -3,7 +3,7 @@
 //   View  : a saved ANUPRESS_Config exists      -> the user's live site
 //   Edit  : triggered by the Edit button        -> consent -> full access -> builder
 
-import { clone, toast } from './util.js';
+import { clone, toast, isViewer } from './util.js';
 import { tr, trn, uiLanguage } from './i18n.js';
 import * as bridge from './grist/bridge.js';
 import { DummyProvider, GristProvider, tablesInConfig, adaptConfigToTable, adaptTemplateToTable } from './data/provider.js';
@@ -16,6 +16,7 @@ import { renderSite } from './render/site.js';
 import { setRememberScope } from './data/slicer.js';
 import { showConsent } from './consent/modal.js';
 import { VERSION } from './version.js';
+import { announceUpdate } from './update-notice.js';
 import { installWidgetHost } from './grist/widget-host.js';
 import { hostThemeForWidgets } from './render/embed.js';
 
@@ -71,6 +72,9 @@ async function boot() {
   // One line in the console that says which build answered. Pages caches the bundle for ten
   // minutes, so "still broken after the fix" needs this to be answerable.
   console.info(`[ANUPRESS] Advanced Charts v${VERSION} · ${live ? 'live document' : 'demo'}`);
+  // Whether this document already had a design, for the update notice. It stays null when that
+  // cannot be told (a failed load, or nothing found without the access to look).
+  let hadDesign = null;
   if (live) {
     try {
       // Which dashboard this widget instance shows, then that dashboard's design. A pointer at a
@@ -85,6 +89,7 @@ async function boot() {
         await bridge.setDashboard('site');
         saved = await bridge.loadConfig();
       }
+      hadDesign = saved ? true : (bridge.accessLevel() === 'full' ? false : null);
       if (saved) {
         app.config = saved;
         const gp = new GristProvider();
@@ -99,6 +104,7 @@ async function boot() {
   maybeStartTour();
   // after the first load: Grist's note that comes with the handshake is the data just read
   if (live) bridge.onDataChange(onLiveChange);
+  if (hadDesign !== null && !isViewer()) announceUpdate({ hadDesign });
 }
 
 // ?template=<id> (demo only) boots straight into an installed template — the same demo-mode apply
@@ -151,12 +157,13 @@ function drawView() {
   if (saved) app.config.theme = { ...(app.config.theme || {}), mode: saved };
   app.siteApi = renderSite({
     root, config: app.config, provider: app.provider,
-    onEnterEdit: startEdit,
+    // Someone who may only view the document gets the page without the ways to change it.
+    onEnterEdit: isViewer() ? null : startEdit,
     // Saving a printable layout writes a new page into the design, so it needs the same full
     // access the editor does. Escalation happens here, at the moment it is asked for, rather than
     // up front — a viewer who only ever prints should never see a permission prompt. Offered only
     // on a live document; in demo mode there is nothing to write to.
-    onSaveLayout: bridge.isLive() ? async (tab) => {
+    onSaveLayout: bridge.isLive() && !isViewer() ? async (tab) => {
       try {
         const ok = await bridge.escalateToFull();
         if (!ok) { toast(bridge.ACCESS_HELP + ' ' + tr('You can still print the layout.'), 'err'); return; }

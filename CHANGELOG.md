@@ -3,6 +3,36 @@
 All notable changes to Advanced Charts (Grist widget by ANUPRESS).
 This project uses [Semantic Versioning](https://semver.org/) — `MAJOR.MINOR.PATCH`.
 
+## 3.19.0 — a short note after each update
+
+- **A note after an update.** Releases reach your dashboard on their own. The first time you open a
+  dashboard after one, a small box names the new version and links to what changed, on anupress.com.
+  It stays until you close it, then stays away until the next release. Only people who can edit see
+  it, and a new dashboard starts without it.
+- **"What changed" in Settings.** The version line under Edit, then Settings, links to the same place.
+- **Everything else is as before.**
+
+## 3.18.0 — CSV export, no editing for viewers, and safer links
+
+The table export and the view-only change were asked for by a user. The two fixes come from Romain
+Thoyer.
+
+- **Tables export to CSV.** A new "Export CSV" button sits next to "Print table". The file holds
+  every row left after search and filters, not only the page on screen. Where your document writes
+  decimals with a comma, as in French or German, the file uses semicolons and decimal commas. Text
+  that a spreadsheet would read as a formula is written so it stays text.
+- **Viewers see no editing controls.** Someone who can only view the document gets no Edit button,
+  cannot drag calendar events and cannot save a print layout.
+- **Security fix.** A button, image, menu, footer or pricing link could carry a script address.
+  Anyone who could edit the document could put one there, and it ran with the rights of whoever
+  clicked it. Such addresses are now dropped. If you host the widget yourself, update to this
+  version.
+- **Links take web, mail and phone addresses, and relative ones.** App links such as `slack://` or
+  `msteams://` stop working, as they already did in Text blocks.
+- **Styles update together with the script.** The stylesheet addresses now carry the version, so a
+  browser no longer pairs a new release with old styles.
+- **Everything else is as before.**
+
 ## 3.17.0 — filter between two dates or numbers, and number formats
 
 The new features come from Romain Thoyer, with tests.

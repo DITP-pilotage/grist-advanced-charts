@@ -39,8 +39,8 @@ const ALLOWED = {
 // dropping them would silently destroy the formatting of text people have already written.
 const GLOBAL_ATTRS = ['class', 'style', 'dir', 'lang'];
 
-// Link/image targets, for this sanitizer and for every link el() builds (util.js). A blocked URL is dropped rather than rewritten, so it fails visibly as a
-// dead link instead of quietly pointing somewhere unexpected.
+// Link/image targets, here and for every link el() builds (util.js). A blocked URL is dropped rather
+// than rewritten, so it fails visibly as a dead link instead of quietly pointing somewhere unexpected.
 //
 // The rule is about the SCHEME, not the shape: anything carrying a scheme must carry one of these,
 // and anything without a scheme is an ordinary relative reference and is fine. Matching whole URL
