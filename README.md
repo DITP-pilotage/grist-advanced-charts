@@ -92,7 +92,7 @@ npm test
 # Advanced Charts — a custom widget for Grist (by ANUPRESS)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-3.20.0-0F1B2D.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.21.0-0F1B2D.svg)](CHANGELOG.md)
 [![Live demo](https://img.shields.io/badge/live_demo-try_it-16a34a.svg)](https://anupress.github.io/grist-advanced-charts/?demo=1)
 
 Turn any Grist table into a website-style dashboard: pages of KPI cards, charts, searchable data
@@ -127,7 +127,7 @@ The full editor runs in a plain browser tab against bundled sample data — noth
 |---|---|
 | Data & Metrics | Stat card (KPI + trend + sparkline) · Chart (11 types via Apache ECharts, values short or in full, your own number format, save as a sharp image) · Breakdown · Map (Leaflet, clustering, optionally a column's value on each point) · Progress bar · Data table (search/sort/paging/highlight ranges, print, export to CSV) · Invoice (a row rendered as a printable document) · Calendar (drag to reschedule, writes back to Grist) · Slicer (chips, a menu, or two ends of a date or number range, narrowing every block on the page; can open already picked) |
 | Content | Text · Image (upload or Grist attachment) · Counter · Testimonials · Accordion · Timeline · Pricing table |
-| Basic | Button · Icon (509-icon library) · Spacer · Divider · Countdown timer · QR code (one link, or one code per row of a column; PNG or ZIP download; generated locally) · Barcode (Code 128, EAN-13, EAN-8, UPC-A) · Grid (a section of cells, each holding a block) |
+| Basic | Button · Icon (509-icon library) · Spacer · Divider · Countdown timer · QR code (one link, or one code per row of a column, each in its own colours if you like; PNG or ZIP download; generated locally) · Barcode (Code 128, EAN-13, EAN-8, UPC-A) · Grid (a section of cells, each holding a block) |
 | Advanced | HTML/CSS/JS embed (disabled in this fork) · Widget (another Grist custom widget, nested inside the page) |
 
 **10 starter templates** install a complete multi-page dashboard plus sample tables, each table

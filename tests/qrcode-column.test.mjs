@@ -30,6 +30,14 @@ eq('the cap keeps the true total', [items({ limit: 1 }).items.length, items({ li
 eq('a number is encoded bare', items({ column: 'Code' }).items.map((x) => x.text), ['12345', '7']);
 eq('a Grist link cell gives its address, and its words as the name', items({ column: 'Site' }).items, [{ text: 'https://a.fr', label: 'Mon site' }, { text: 'https://c.fr', label: '' }]);
 eq('a missing column draws nothing', items({ column: 'Gone' }), { items: [], total: 0 });
+// Colours from the table: hex only, so nothing else reaches the markup; the rest keeps the block's colour.
+const tinted = (fg, bg) => Q.qrItems({ table: 'T', column: 'U', fgColumn: 'F', bgColumn: 'B' }, { columns: () => [{ id: 'U', type: 'Text' }], records: () => [{ id: 1, U: 'x', F: fg, B: bg }] }).items[0];
+eq('hex colours, the # optional', [tinted('#000091', ' fff '), tinted('E1000F', '')], [{ text: 'x', label: '', fg: '#000091', bg: '#fff' }, { text: 'x', label: '', fg: '#E1000F' }]);
+eq('anything else is ignored', [tinted('red', '#12345'), tinted('"/><script>', 'url(x)'), tinted(null, undefined)].map((x) => [x.fg, x.bg]), [[undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+eq('a pair too faint to scan keeps the block colours', [tinted('', '#000091'), tinted('ffff00', ''), tinted('#fff', '#fff')].map((x) => [x.fg, x.bg]), [[undefined, undefined], [undefined, undefined], [undefined, undefined]]);
+eq('a light code on a dark ground stays', tinted('#ffffff', '#000091'), { text: 'x', label: '', fg: '#ffffff', bg: '#000091' });
+const viaRef = (cell) => Q.qrItems({ table: 'T', column: 'U', fgColumn: 'F' }, { columns: () => [{ id: 'U', type: 'Text' }, { id: 'F', type: 'Ref:C', refLabels: { 123: '#18753c' } }], records: () => [{ id: 1, U: 'x', F: cell }] }).items[0].fg;
+eq('a reference gives the colour it shows, never its row number', [viaRef(123), viaRef(145), viaRef(0)], ['#18753c', undefined, undefined]);
 eq('the guess finds the links and their names', Q.guessQrColumns(cols.slice(0, 3), rows), { column: 'Url', labelColumn: 'Nom' });
 
 // Files: names that stay apart, in a ZIP an unzip tool accepts (layout checked by hand with unzip -t).
