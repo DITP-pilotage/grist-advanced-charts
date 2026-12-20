@@ -1,7 +1,7 @@
 // Tiny DOM + helper kit shared across modules. No framework, no dependencies.
 
-import { urlOk } from './security/sanitize.js';
 import { tr } from './i18n.js';
+import { urlOk } from './security/sanitize.js';
 
 // Valid HTML attribute name (spec-lax): starts with letter/underscore, then letters/digits/hyphens/dots/colons/underscores.
 const ATTR_RE = /^[a-zA-Z_][\w.:-]*$/;
@@ -10,8 +10,8 @@ export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
-    // Link addresses come from the shared config, so a document editor can write any of them. A
-    // `javascript:` one would run here, with this widget's access and the rights of whoever clicks.
+    // Link addresses come from the shared config, so any document editor can write one. A script
+    // address would run here, with this widget's access and the rights of whoever clicks.
     if (k === 'href' && !urlOk(v)) continue;
     if (k === 'class') { node.className = v; continue; }
     if (k === 'html') { node.innerHTML = v; continue; }
@@ -89,6 +89,13 @@ export function docCurrency() {
   let c = null;
   try { c = new URLSearchParams(globalThis.location?.search || '').get('currency'); } catch {}
   return (CURRENCY = c && /^[A-Z]{3}$/i.test(c) ? c.toUpperCase() : null);
+}
+/**
+ * Grist adds ?readonly=true to a custom widget's address for someone who may only look at the
+ * document. They cannot save anything, so the widget offers them no way to change it.
+ */
+export function isViewer() {
+  try { return new URLSearchParams(globalThis.location?.search || '').get('readonly') === 'true'; } catch { return false; }
 }
 /** For the tests, and for a page that learns its locale after loading. */
 export function setLocale(locale, currency) { LOCALE = locale || null; CURRENCY = currency === undefined ? undefined : currency; }
