@@ -39,19 +39,30 @@ async function connect(url, onEvent) {
   return (method, params = {}) => new Promise((yes, no) => { pending.set(++lastId, { yes, no }); ws.send(JSON.stringify({ id: lastId, method, params })); });
 }
 
+function start(file, args) {
+  const child = spawn(file, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  child.said = '';
+  child.stderr.on('data', (d) => { child.said = (child.said + d).slice(-3000); });
+  child.on('error', (e) => { child.said += e.message; });
+  process.on('exit', () => child.kill());
+  return child;
+}
+// Reads the file where the browser writes its port. If it never comes, what it said tells why.
+const started = (child, file, read) => until('the browser', () => read(fs.readFileSync(file, 'utf8')), 60000)
+  .catch((e) => { throw Error(`${e.message}, which said:\n${child.said}`); });
+
 async function stop(child) {
   child.kill();
   if (child.exitCode === null) await Promise.race([new Promise((r) => child.once('exit', r)), sleep(5000)]);
 }
 
 async function openChromium(file, { port, profile, site }) {
-  const child = spawn(file, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
+  const child = start(file, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
     '--ignore-certificate-errors', `--host-resolver-rules=MAP * 127.0.0.1:${port}`, '--disable-popup-blocking',
     // One process for every frame, so that the dashboard's own frame can be driven from here.
     '--disable-site-isolation-trials', '--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes,LocalNetworkAccessChecks',
-    'about:blank'], { stdio: 'ignore' });
-  process.on('exit', () => child.kill());
-  const debugPort = await until('the browser', () => fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
+    'about:blank']);
+  const debugPort = await started(child, path.join(profile, 'DevToolsActivePort'), (text) => text.split('\n')[0]);
   const page = await until('a page', async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find((t) => t.type === 'page'));
   let frames = [];
   const send = await connect(page.webSocketDebuggerUrl, (m) => {
@@ -101,9 +112,8 @@ async function openFirefox(file, { port, profile, onPlainRequest }) {
   };
   fs.mkdirSync(profile);
   fs.writeFileSync(path.join(profile, 'user.js'), Object.entries(prefs).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});\n`).join(''));
-  const child = spawn(file, ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port', '0', 'about:blank'], { stdio: 'ignore' });
-  process.on('exit', () => child.kill());
-  const { ws_port: wsPort } = await until('the browser', () => JSON.parse(fs.readFileSync(path.join(profile, 'WebDriverBiDiServer.json'), 'utf8')), 60000);
+  const child = start(file, ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port', '0', 'about:blank']);
+  const { ws_port: wsPort } = await started(child, path.join(profile, 'WebDriverBiDiServer.json'), JSON.parse);
   const send = await until('a connection', () => connect(`ws://127.0.0.1:${wsPort}/session`));
   const { capabilities } = await send('session.new', { capabilities: { alwaysMatch: { acceptInsecureCerts: true } } });
   const page = async () => (await send('browsingContext.getTree')).contexts[0];

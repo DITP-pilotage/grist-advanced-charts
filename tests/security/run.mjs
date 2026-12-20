@@ -224,9 +224,14 @@ async function cases() {
   await test('SEC-07 hostile GeoJSON', async () => {
     const map = (id, geojsonUrl) => block(id, 'map', { mode: 'areas', table: 'Ventes', geojsonUrl, featureProperty: 'code', keyColumn: 'Code', valueColumn: 'Montant', agg: 'sum', height: 300 });
     await open([map('m1', 'https://evil.test/areas.geojson'), map('m2', 'http://evil.test/http.geojson')]);
-    const [x, y] = await until('the area', () => inDashboard(`(() => { const r = document.querySelector('[data-block-id=m1] path.leaflet-interactive')?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; })()`));
-    await browser.hover(x, y);
-    const tip = await until('the tooltip', () => inDashboard('document.querySelector(".leaflet-tooltip")?.textContent'));
+    const tip = await until('the tooltip', async () => {
+      // Looked up again on each try: the map may still be zooming to the area.
+      const [x, y] = await inDashboard(`(() => { const r = document.querySelector('[data-block-id=m1] path.leaflet-interactive').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      await browser.hover(x - 5, y);
+      await browser.hover(x, y);
+      await sleep(200);
+      return inDashboard('document.querySelector(".leaflet-tooltip")?.textContent');
+    });
     await sleep(500);
     ok('its text is shown as text', tip.includes('<img src=x onerror='), tip);
     none('no code runs', ran());
