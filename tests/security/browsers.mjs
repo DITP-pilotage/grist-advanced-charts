@@ -129,7 +129,8 @@ async function openFirefox(file, { port, profile, onPlainRequest }) {
     navigate: (url) => send('browsingContext.navigate', { context, url, wait: 'complete' }),
     evaluate: (expression) => run(expression, context),
     inDashboard: async (expression) => run(expression, (await page()).children[0].context),
-    hover: (x, y) => send('input.performActions', { context, actions: [{ type: 'pointer', id: 'mouse', actions: [{ type: 'pointerMove', x: Math.round(x), y: Math.round(y) }] }] }),
+    // Sent to the dashboard's own frame: Firefox does not pass a simulated mouse on to a frame inside.
+    hover: async (x, y) => send('input.performActions', { context: (await page()).children[0].context, actions: [{ type: 'pointer', id: 'mouse', actions: [{ type: 'pointerMove', x: Math.round(x), y: Math.round(y) }] }] }),
     close: async () => { await Promise.race([send('browser.close').catch(() => {}), sleep(5000)]); await stop(child); proxy.close(); proxy.closeAllConnections(); },
   };
 }

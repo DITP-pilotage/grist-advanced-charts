@@ -25,6 +25,8 @@ jobs:
       - run: npm run test:security
         env:
           TEST_BROWSER: /usr/bin/google-chrome
+      # The runner's Edge refuses to start until its sandbox helper has the rights Edge expects.
+      - run: sudo chown root:root /opt/microsoft/msedge/msedge-sandbox && sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
       - run: npm run test:security
         if: ${{ !cancelled() }}
         env:
