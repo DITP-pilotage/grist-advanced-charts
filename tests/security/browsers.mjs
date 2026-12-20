@@ -96,11 +96,9 @@ async function openFirefox(file, { port, profile, onPlainRequest }) {
   const proxy = http.createServer((req, res) => { onPlainRequest(new URL(req.url)); res.writeHead(404); res.end(); });
   proxy.on('connect', (req, socket) => {
     socket.on('error', () => {});
-    // Firefox's own background traffic is dropped: only the tests' addresses go through.
-    if (!/(^|\.)(test|github\.io|geopf\.fr):443$/.test(req.url)) return socket.destroy();
     const up = net.connect(port, '127.0.0.1', () => { socket.write('HTTP/1.1 200 OK\r\n\r\n'); up.pipe(socket); socket.pipe(up); });
     up.on('error', () => socket.destroy());
-    return socket.on('close', () => up.destroy());
+    socket.on('close', () => up.destroy());
   });
   await new Promise((r) => proxy.listen(0, '127.0.0.1', r));
   const proxyPort = proxy.address().port;

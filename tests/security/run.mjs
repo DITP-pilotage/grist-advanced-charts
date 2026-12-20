@@ -49,6 +49,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 let requests = [];   // { host, path, query } of everything but the dashboard's own files
+// Only the tests' own addresses count: browsers also call their maker (updates, Bing, SmartScreen).
+const record = (url) => { if (/(^|\.)(test|github\.io|geopf\.fr)$/.test(url.hostname)) requests.push({ host: url.hostname, path: url.pathname, query: Object.fromEntries(url.searchParams) }); };
 const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (req, res) => {
   const url = new URL(req.url, `https://${req.headers.host}`);
   const { hostname: host, pathname } = url;
@@ -62,7 +64,7 @@ const server = https.createServer({ key: fs.readFileSync(key), cert: fs.readFile
     return fs.existsSync(file) ? send(TYPES[path.extname(file)] || 'application/octet-stream', fs.readFileSync(file)) : send('text/plain', '', 404);
   }
   if (host === 'evil.test' && pathname === '/api.js') return send('text/javascript', fs.readFileSync(path.join(ROOT, 'vendor/grist-plugin-api.js')));
-  requests.push({ host, path: pathname, query: Object.fromEntries(url.searchParams) });
+  record(url);
   if (pathname === '/grist-widgets/redirect.html') return send('text/plain', '', 302, { location: 'https://evil.test/taken.html' });
   if (host !== 'evil.test') { const page = PAGES[path.basename(pathname)]; return send('text/html', page || '', page ? 200 : 404); }
   if (pathname === '/taken.html') return send('text/html', attackPage());
@@ -248,7 +250,7 @@ try {
     port: server.address().port,
     profile: path.join(tmp, 'profile'),
     site: SITE,
-    onPlainRequest: (url) => requests.push({ host: url.hostname, path: url.pathname, query: {} }),
+    onPlainRequest: record,
   });
   console.log(browser.name);
   await cases();
