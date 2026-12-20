@@ -21,6 +21,16 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 | Un widget autorisé redirige ou se déplace vers un autre site et garde l'accès à sa table | **Fork** : le widget est placé dans une page intermédiaire dont la politique de sécurité (`frame-src`) n'accepte que son préfixe autorisé (`widgetShell` dans `src/render/widget.js`). Après une redirection, le navigateur ne vérifie plus que le domaine, pas le chemin |
 | Un éditeur ajoute un fond de carte qui collecte les IP des lecteurs | **Fork** : liste blanche `TILE_URL_ALLOWLIST` (`src/render/map.js`) : `https://data.geopf.fr/` uniquement |
 
+### Tests dans un vrai navigateur
+
+`npm run build && npm run test:security` attaque le widget construit dans Chrome, avec un faux Grist et
+un faux site pirate (tout reste sur la machine). Ces tests tournent sur chaque PR (`test.yml`). Ils
+couvrent SEC-01 à SEC-07 et le bloc HTML désactivé. Les risques résiduels s'affichent en `limit`, sans
+faire échouer.
+
+Restent à vérifier à la main : le comportement du vrai Grist, dans un document de test à chaque
+synchronisation avec `upstream`, et les droits d'un second compte.
+
 ### Ce que le fork ne protège pas (risques résiduels)
 
 1. **Les widgets de la liste blanche reçoivent les données de leur table.** Ajouter un préfixe à
@@ -41,6 +51,8 @@ le widget agit donc avec **les droits de la personne qui consulte la page**.
 5. **Les cartes par zones** chargent leur GeoJSON depuis n'importe quelle URL `https://` choisie par un
    éditeur : `TILE_URL_ALLOWLIST` ne s'y applique pas. L'hébergeur voit l'IP des lecteurs, jamais les
    données des tables (la jointure se fait dans le navigateur).
+6. **Les images** peuvent venir de n'importe quel site choisi par un éditeur, qui voit alors l'IP des
+   lecteurs.
 
 ## Signaler une faille
 

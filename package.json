@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node tests/run.mjs",
+    "test:security": "node tests/security/run.mjs",
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
     "i18n": "node scripts/i18n-check.mjs"
   },

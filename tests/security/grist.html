@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>Fake Grist</title><body style="margin:0"><script>
+// The host page Grist would be: holds the tables, answers the widget's calls, records them.
+let T = {}, options = {}, calls = [];
+function start(tables, config) {
+  T = { ...tables, ANUPRESS_Config: { id: [1], manualSort: [1], Key: ['site'], Value: [JSON.stringify(config)] } };
+  const names = Object.keys(T);
+  const C = { id: [], parentId: [], colId: [], type: [], label: [], widgetOptions: [], visibleCol: [], displayCol: [], isFormula: [], formula: [], parentPos: [] };
+  let n = 0;
+  names.forEach((t, i) => Object.keys(T[t]).filter((k) => k !== 'id').forEach((k) => {
+    n++;
+    C.id.push(n); C.parentId.push(i + 1); C.colId.push(k); C.label.push(k); C.parentPos.push(n);
+    C.type.push(typeof T[t][k][0] === 'number' ? 'Numeric' : 'Text');
+    C.widgetOptions.push(''); C.visibleCol.push(0); C.displayCol.push(0); C.isFormula.push(false); C.formula.push('');
+  }));
+  T._grist_Tables = { id: names.map((_, i) => i + 1), tableId: names };
+  T._grist_Tables_column = C;
+  const f = document.createElement('iframe');
+  f.style = 'border:0;width:100vw;height:100vh';
+  f.src = 'https://ditp-pilotage.github.io/grist-advanced-charts/index.html?language=fr';
+  document.body.append(f);
+}
+const answers = {
+  'GristDocAPI.listTables': () => Object.keys(T).filter((t) => t[0] !== '_'),
+  'GristDocAPI.getDocName': () => 'doc',
+  'GristDocAPI.getAccessToken': () => ({ token: 'TOKEN', baseUrl: 'https://grist.test/api' }),
+  'GristDocAPI.fetchTable': (t) => { if (!T[t]) throw Error('no table'); return T[t]; },
+  'GristDocAPI.applyUserActions': () => ({ retValues: [] }),
+  'GristView.fetchSelectedTable': () => T.Ventes,
+  'WidgetAPI.getOptions': () => options,
+  'WidgetAPI.getOption': (k) => options[k],
+  'WidgetAPI.setOption': (k, v) => { options[k] = v; },
+  'WidgetAPI.setOptions': (o) => { options = o; },
+};
+addEventListener('message', (e) => {
+  const win = document.querySelector('iframe')?.contentWindow;
+  if (!win || e.source !== win) return;
+  const m = e.data, send = (x) => win.postMessage(x, '*');
+  if (m.mtype === 5) {
+    send({ mtype: 4, data: { theme: { appearance: 'light', colors: {} }, fromReady: true } });
+    send({ mtype: 4, data: { settings: { accessLevel: 'full' }, options, fromReady: true } });
+    send({ mtype: 4, data: { tableId: 'Ventes', dataChange: true } });
+  } else if (m.mtype === 1) {
+    const name = `${m.iface.split('@')[0]}.${m.meth}`;
+    calls.push(`${name} ${JSON.stringify(m.args || [])}`);
+    try { send({ mtype: 2, reqId: m.reqId, data: answers[name]?.(...(m.args || [])) ?? null }); }
+    catch (x) { send({ mtype: 3, reqId: m.reqId, mesg: x.message }); }
+  }
+});
+</script>
