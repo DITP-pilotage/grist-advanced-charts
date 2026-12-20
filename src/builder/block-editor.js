@@ -333,8 +333,21 @@ function groupOrderFields(wb, columns, dim, onChange, onText = onChange) {
       tr('Groups you leave out follow at the end, in the order the rows come.')));
   }
   box.append(field(tr('Rename groups (optional)'), pairsInput(wb.config.labels || null, (v) => { wb.config.labels = v; onText(); }, { placeholder: tr('M = Male\nF = Female') }),
-    tr('One per line: the value as it appears, an equals sign, then the name to show. Two values renamed alike are added together.')));
+    renameGroupsHint(wb.config, columns)));
   return box;
+}
+
+// What the Rename groups box says it renames. A chart with a second column draws that column's
+// groups as its legend (the series), and the same list renames those too, so the hint names the
+// column; saying so matters because the box sits under the FIRST column's order. A pie or a
+// funnel takes only the first column's groups for its slices, and a breakdown has one column, so
+// neither mentions it. Exported for the tests.
+export function renameGroupsHint(config, columns) {
+  const base = tr('One per line: the value as it appears, an equals sign, then the name to show. Two values renamed alike are added together.');
+  const second = config?.dims?.[1];
+  if (!second || !CARTESIAN.has(config.chartType)) return base;
+  const label = (columns || []).find((c) => c.id === second)?.label || second;
+  return `${base} ${tr('The same list renames the groups of {column} in the legend.', { column: label })}`;
 }
 
 // Picking appends and unpicking removes, so a list kept this way is in the order it was picked.
@@ -1071,7 +1084,7 @@ function openTestimonialsEditor(block, ctx) {
     const rebuild = () => {
       wrap.replaceChildren();
       for (let i = 1; i <= 5; i++) {
-        const b = el('button', { class: 'ap-btn ap-btn--icon ap-btn--sm', title: `${i} star${i > 1 ? 's' : ''}`, style: { color: i <= (e.rating || 0) ? '#f5a524' : 'var(--ap-text-mute)' } }, [icon('star')]);
+        const b = el('button', { class: 'ap-btn ap-btn--icon ap-btn--sm', title: trn('{count} star', '{count} stars', i), style: { color: i <= (e.rating || 0) ? '#f5a524' : 'var(--ap-text-mute)' } }, [icon('star')]);
         b.addEventListener('click', () => { e.rating = i; rebuild(); refreshPreview(); });
         wrap.append(b);
       }
@@ -1944,7 +1957,7 @@ function openInvoiceEditor(block, ctx) {
     hint(tr('The same on every invoice, so they live with the design rather than in a table.')),
     hint(tr('Leave the name or logo blank and the invoice uses the ones from your site header, so it is branded without being configured twice.')),
     field(tr('Business name'), textInput(c.from.name || '', setFrom('name'), { placeholder: tr('From your site header') })),
-    field(tr('Address'), textInput(c.from.address || '', setFrom('address'), { textarea: true, rows: 3, placeholder: '1 Example Street\nCity, Postcode' })),
+    field(tr('Address'), textInput(c.from.address || '', setFrom('address'), { textarea: true, rows: 3, placeholder: tr('1 Example Street\nCity, Postcode') })),
     twoUp(
       field(tr('Email'), textInput(c.from.email || '', setFrom('email'), { placeholder: 'billing@example.com' })),
       field(tr('Phone'), textInput(c.from.phone || '', setFrom('phone'), { placeholder: '+1 (212) 555-0100' })),

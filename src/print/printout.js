@@ -579,11 +579,12 @@ export function openLayout(opts) {
         const pages = (records && state.repeat.pageEach)
           ? records
           : paginate(sheet, paperOf());
-        const blocks = `${count()} block${count() === 1 ? '' : 's'}`;
+        const blocks = trn('{count} block', '{count} blocks', count());
         const per = records
           ? ' × ' + trn('{count} record', '{count} records', records) + (across > 1 ? ', ' + tr('{n} across', { n: across }) : '')
           : '';
-        pageInfo.textContent = `${blocks}${per} · ${pages} page${pages === 1 ? '' : 's'} of ${paperOf().label}` + leftOutNote();
+        const sheets = trn('{count} page of {paper}', '{count} pages of {paper}', pages, { paper: paperOf().label });
+        pageInfo.textContent = `${blocks}${per} · ${sheets}` + leftOutNote();
       }, 140);
     }, 0);
   }
@@ -823,7 +824,7 @@ export function openLayout(opts) {
   const limitField = mmField(tr('First'), () => Math.min(REPEAT_MAX, Math.max(1, Number(state.repeat.limit) || 1)),
     (v) => { const n = Number(v); state.repeat.limit = Math.min(REPEAT_MAX, Math.max(1, Number.isFinite(n) ? n : 1)); },
     { min: 1, max: REPEAT_MAX });
-  limitField.querySelector('.ap-mm__unit').textContent = 'rows';
+  limitField.querySelector('.ap-mm__unit').textContent = tr('rows');
 
   const acrossSelect = el('select', { class: 'ap-mm__input', 'aria-label': tr('Records across the page') },
     ACROSS.map((n) => el('option', { value: String(n), text: tr('{n} across', { n }), selected: state.repeat.across === n })));
