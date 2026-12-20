@@ -14,6 +14,7 @@ import { renderBlock, mountCharts } from '../render/blocks.js';
 import { mountMaps, detectLatLon, geoProperties, areaColors, areaSteps } from '../render/map.js';
 import { mountCounters } from '../render/counter.js';
 import { mountAttachmentImages } from '../render/media-mount.js';
+import { guessQrColumns, QR_MAX, QR_LIMIT } from '../render/qrcode.js';
 import { mountCountdowns } from '../render/countdown.js';
 import { SYMBOLOGIES } from '../barcode/linear.js';
 import { affectedBlocks, slicerOptions, parseRange, rangeKey, rangeOf } from '../data/slicer.js';
@@ -21,7 +22,7 @@ import { rangeInputs } from '../render/slicer.js';
 import { SPLIT_MAX, SPLIT_DEFAULT } from '../data/split.js';
 import { normalizeGrid, resizeCells, flattenBlocks, GRID_MIN, GRID_MAX } from '../data/grid.js';
 import { DEFAULT_MODULE_MM, MIN_MODULE_MM, MAX_MODULE_MM, DEFAULT_HEIGHT_MM } from '../render/barcode.js';
-import { currentSeriesColors } from '../theme/apply.js';
+import { currentSeriesColors, THEME_COLORS } from '../theme/apply.js';
 import { openDataEditor } from './data-editor.js';
 import { guessInvoiceConfig, guessInvoiceItems, STYLES, STYLE_LABELS } from '../render/invoice.js';
 import { pickImage, readFileAsDataURL } from './imageutil.js';
@@ -276,7 +277,7 @@ function openChartEditor(block, ctx) {
     if (custom) {
       const row = el('div', { class: 'ap-row', style: { flexWrap: 'wrap' } });
       wb.config.colors.forEach((c, i) => {
-        const inp = el('input', { type: 'color', class: 'ap-input-color', value: c });
+        const inp = el('input', { type: 'color', class: 'ap-input-color', list: THEME_COLORS, value: c });
         inp.addEventListener('input', () => { wb.config.colors[i] = inp.value; refreshPreview(); });
         row.append(inp);
       });
@@ -1608,10 +1609,49 @@ function openBarcodeEditor(block, ctx) {
 function openQRCodeEditor(block, ctx) {
   const wb = clone(block); wb.config = wb.config || {};
   const previewHost = el('div', { class: 'ap-preview' });
-  const refreshPreview = debounce(() => { previewHost.replaceChildren(renderBlock(clone(wb), { provider: ctx.provider, config: {} })); }, 150);
+  const provider = ctx.provider;
+  const refreshPreview = debounce(async () => {
+    if (wb.config.mode === 'data') await ensureRows(provider, wb.config.table);
+    previewHost.replaceChildren(renderBlock(clone(wb), { provider, config: {} }));
+  }, 150);
+
+  // Where the codes come from: one text, or a column with one code per row.
+  const sourceHost = el('div'), widthHost = el('div');
+  async function drawSource() {
+    widthHost.replaceChildren(widthField(wb, ctx, 3));
+    if (wb.config.mode !== 'data') {
+      sourceHost.replaceChildren(field(tr('Link or text'), textInput(wb.config.text || '', (v) => { wb.config.text = v; refreshPreview(); }, { textarea: true, placeholder: 'https://example.com' }),
+        tr('Anything works — a URL, a phone number, plain text. Generated entirely in the browser; nothing is sent anywhere.')));
+      return;
+    }
+    const table = wb.config.table;
+    const rows = await ensureRows(provider, table);
+    if (wb.config.mode !== 'data' || wb.config.table !== table) return;   // changed again while the rows loaded
+    const cols = provider.columns(table) || [];
+    if (!wb.config.column) Object.assign(wb.config, guessQrColumns(cols, rows));
+    const options = cols.map((c) => ({ value: c.id, label: c.label }));
+    sourceHost.replaceChildren(...[
+      field(tr('Data table'), tablePicker(provider, table, (v) => { wb.config.table = v; wb.config.column = null; wb.config.labelColumn = null; drawSource(); })),
+      editDataRow(() => wb.config.table, ctx, () => openQRCodeEditor(wb, ctx)),
+      twoUp(
+        field(tr('Link or text column'), selectInput(options, wb.config.column, (v) => { wb.config.column = v; refreshPreview(); })),
+        field(tr('Name under each code'), selectInput([{ value: '', label: tr('— the link itself —') }, ...options], wb.config.labelColumn || '', (v) => { wb.config.labelColumn = v || null; refreshPreview(); })),
+      ),
+      field(tr('Show at most'), textInput(String(wb.config.limit ?? QR_LIMIT), (v) => { wb.config.limit = clamp(Number(v) || QR_LIMIT, 1, QR_MAX); refreshPreview(); }, { type: 'number' }),
+        tr('One code per row, skipping empty cells. The page\'s slicers decide which rows show. A link too long for the chosen error correction uses a lower one.')),
+    ].filter(Boolean));
+    refreshPreview();
+  }
+  const setMode = (v) => {
+    if (v === 'data') {
+      wb.config.mode = 'data'; wb.config.table = wb.config.table || provider.defaultTable();
+      if ((wb.span || 3) === 3) wb.span = 12;   // a sheet of codes needs the room one code does not
+    } else for (const k of ['mode', 'table', 'column', 'labelColumn', 'limit']) delete wb.config[k];   // a leftover table would put this block in a slicer's reach
+    drawSource(); refreshPreview();
+  };
   const body = [
-    field(tr('Link or text'), textInput(wb.config.text || '', (v) => { wb.config.text = v; refreshPreview(); }, { textarea: true, placeholder: 'https://example.com' }),
-      tr('Anything works — a URL, a phone number, plain text. Generated entirely in the browser; nothing is sent anywhere.')),
+    field(tr('Codes from'), segmented([{ value: 'text', label: tr('A link or text') }, { value: 'data', label: tr('A data column') }], wb.config.mode === 'data' ? 'data' : 'text', setMode)),
+    sourceHost,
     field(tr('Error correction'), segmented([
       { value: 'L', label: tr('Low') }, { value: 'M', label: tr('Medium') }, { value: 'Q', label: tr('Quartile') }, { value: 'H', label: tr('High') },
     ], wb.config.level || 'M', (v) => { wb.config.level = v; refreshPreview(); }),
@@ -1622,12 +1662,12 @@ function openQRCodeEditor(block, ctx) {
     ),
     field(tr('Size (pixels)'), textInput(String(wb.config.size ?? 200), (v) => { wb.config.size = Math.max(80, Math.min(600, Number(v) || 200)); refreshPreview(); }, { type: 'number' })),
     field(tr('Caption (optional)'), textInput(wb.config.caption || '', (v) => { wb.config.caption = v; refreshPreview(); }, { placeholder: tr('e.g. Scan to donate') })),
-    widthField(wb, ctx, 3),
+    widthHost,
     subhead(tr('Live preview')), previewHost,
   ];
   const footer = [ghostBtn(tr('Cancel'), () => closeDrawer()), primaryBtn(tr('Apply'), 'check', () => { ctx.onApply(wb); closeDrawer(); })];
   openEditor(block.__isNew ? tr('Add QR code') : tr('Edit QR code'), body, footer, wb, ctx, refreshPreview);
-  refreshPreview();
+  drawSource(); refreshPreview();
 }
 
 // ---------------- Countdown editor ----------------
